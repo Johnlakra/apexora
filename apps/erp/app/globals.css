@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@theme {
+  --color-night: #000E25;
+  --color-navy: #0A1F44;
+  --color-navy2: #13305F;
+  --color-gold: #C9A45C;
+  --color-gold2: #E7CF9A;
+  --color-ivory: #FBF7EE;
+  --color-sand: #F2EADB;
+  --color-ink: #0D1B33;
+  --color-muted: #5B667A;
+  --color-line: #E6DFCF;
+  --color-background: #F7F4EC;
+  --color-card: #FFFFFF;
+  --color-primary: #0A1F44;
+  --color-primary-foreground: #FBF7EE;
+  --color-accent: #C9A45C;
+  --color-destructive: #B42318;
+  --color-success: #067647;
+  --font-sans: var(--font-lato), Lato, system-ui, sans-serif;
+  --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --radius: 12px;
+}
+@layer base {
+  body { @apply bg-background text-ink font-sans antialiased; font-size: 14px; }
+  :focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+  h1, h2, h3 { @apply font-serif font-semibold; letter-spacing: -0.01em; }
+}

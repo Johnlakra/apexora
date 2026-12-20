@@ -1,0 +1,22 @@
+{
+  "name": "apexora-holidays",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["apps/*", "packages/*"],
+  "engines": { "node": ">=20.9.0" },
+  "scripts": {
+    "dev": "concurrently -k -n api,web,erp -c yellow,cyan,magenta \"npm:dev:api\" \"npm:dev:web\" \"npm:dev:erp\"",
+    "dev:web": "npm run dev -w @apexora/web",
+    "dev:erp": "npm run dev -w @apexora/erp",
+    "dev:api": "node scripts/run-api.mjs dev",
+    "build": "npm run build -w @apexora/web && npm run build -w @apexora/erp",
+    "db:migrate": "node scripts/run-api.mjs migrate",
+    "db:seed": "node scripts/run-api.mjs seed",
+    "test:api": "node scripts/run-api.mjs test",
+    "gen:types": "openapi-typescript http://localhost:8000/openapi.json -o packages/shared/src/api-types.ts"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "openapi-typescript": "^7.13.0"
+  }
+}

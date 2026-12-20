@@ -1,0 +1,32 @@
+# Itinerary PDF Specification
+
+Reference: the two ORN PDFs Ankita shared (Grand Tour of Europe 15N/16D, Vietnam Grand Discovery 9N/10D). We reproduce the **structure and level of detail**, in Apexora's brand and Apexora's own wording. Do not copy ORN text, prices, phone numbers or policies.
+
+Rendering: `apps/web/app/print/quote/[token]/page.tsx`, A4 portrait, CSS paged media (`@page { size: A4; margin: 0 }`), each section starts on a new page where noted, footer on every page = section name + page number (Playwright `footerTemplate`). Fonts: Cormorant Garamond (headings, letter-spaced small caps labels like the reference) + Lato (body). Colours: Midnight `#000E25`/`#0A1F44` backgrounds for cover & dividers, Champagne Gold `#C9A45C` accents, Ivory `#FBF7EE` pages.
+
+Data source: `quote.snapshot` (resolved package + customer selection) + `policy_set` templates + `site_setting`.
+
+| # | Section | Content | Variable / Fixed |
+|---|---|---|---|
+| 1 | **Cover** | Full-bleed hero photo, journey title, label/value grid: DURATION · MAX GROUP SIZE · HOTELS (class) · VEHICLE · FLIGHTS (+ note) · ITINERARY (route string "3N London, 3N Paris…") · price block: MARKET PRICE / SAVINGS / STARTING PRICE (or "Your price for 2 adults: ₹X"); quote no., prepared for (customer name), valid until | Variable |
+| 2 | **The Journey** | Editorial intro paragraph + TOUR MANAGER / TIPS / MEALS (counts B/L/D, Veg/Non-veg/Jain) / VISA facts + "Joining direct" note if applicable | Variable |
+| 3 | **Trip Summary** | Day list: DAY 01 + title; on hotel-change days, hotel name, city, room, board | Variable |
+| 4 | **Your Route** | Numbered city tiles with "3 NIGHTS / 1 NIGHT" and a photo each | Variable |
+| 5 | **Route Map** | MapLibre map (static, animations off) with numbered gold markers, START / END labels, nights per stop, country labels | Variable |
+| 6 | **Highlights** | Two-column list of experiences + food highlights | Variable |
+| 7 | **Day by Day** | Per day: DAY 0X, city, B / L / D markers (filled if included, meal notes like "Packed lunch"), title, 2–4 paragraph description, image; 2 days per page | Variable (only **selected** options appear; swapped options show the chosen one) |
+| 8 | **Where You'll Stay** | Per stop: CITY · N NIGHTS, hotel "or similar", room type, board — for the chosen hotel class | Variable |
+| 9 | **What's Included** | Grouped per city with nights; global inclusions (visa, insurance, tour manager, tips) | Variable |
+| 10 | **What's Not Included** | Bullet list | Template + package overrides |
+| 11 | **What to Expect** | Hotel location, room sizes, occupancy, water, baggage, flights, weather/season notes | Template + package overrides |
+| 12 | **Visa & Insurance** | Visa assistance note per country | Template |
+| 13 | **EMI Plans** | Hidden until an EMI partner is signed (feature flag in settings) | Fixed (flag) |
+| 14 | **Payment & Cancellation** | Payment schedule table, cancellation table, hold policy table | Fixed (policy set) |
+| 15 | **Terms & Conditions** | Numbered clauses (TCS 2% for international, visa, flights, hotels, tour operations, luggage, general) | Fixed (policy set) |
+| 16 | **Talk to Apexora** | Advisor name & phone (assigned sales user), WhatsApp QR (`wa.me` with quote no.), email, office address, socials | Fixed + advisor |
+
+Rules
+- Prices printed come only from `quote.price_breakdown` (server-computed).
+- Missing optional data hides the label rather than printing blanks.
+- Every generation stores a new `media` file and links it to the quote version; file name `Apexora-<Package-slug>-<QuoteNo>-v<N>.pdf`.
+- Target: < 8 s generation, < 6 MB file (images resized to 1600px, JPEG q80).

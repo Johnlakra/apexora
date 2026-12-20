@@ -1,0 +1,173 @@
+import Link from "next/link";
+import Image from "@/components/CmsImage";
+import type { Section } from "@/lib/types";
+import PackageCard from "@/components/PackageCard";
+import DestinationRail from "./DestinationRail";
+import EnquiryForm from "@/components/EnquiryForm";
+
+type P = Record<string, any>;
+
+function Heading({ p, light = false, center = false }: { p: P; light?: boolean; center?: boolean }) {
+  return (
+    <div className={center ? "mx-auto max-w-3xl text-center" : "max-w-3xl"} data-reveal>
+      {p.eyebrow && <p className={`eyebrow ${center ? "justify-center" : ""}`}>{p.eyebrow}</p>}
+      {p.title && <h2 className={`mt-4 text-[clamp(40px,6vw,76px)] ${light ? "text-ivory" : "text-ink"}`}>{p.title}</h2>}
+      {p.subtitle && <p className={`mt-5 text-[18px] ${light ? "text-soft" : "text-muted"}`}>{p.subtitle}</p>}
+    </div>
+  );
+}
+
+function Hero({ p }: { p: P }) {
+  return (
+    <section className="relative flex min-h-[100svh] items-end overflow-hidden bg-night pb-20 pt-40 text-ivory">
+      {p.image_url && <Image src={p.image_url} alt="" fill priority sizes="100vw" className="object-cover opacity-55" data-parallax />}
+      {p.video_url && <video className="absolute inset-0 h-full w-full object-cover opacity-55" src={p.video_url} autoPlay muted loop playsInline poster={p.image_url} />}
+      <div className="absolute inset-0 bg-[radial-gradient(70%_60%_at_30%_70%,rgba(0,14,37,.2),rgba(0,14,37,.85))]" />
+      <div className="wrap relative">
+        {p.eyebrow && <p className="eyebrow" data-reveal>{p.eyebrow}</p>}
+        <h1 className="mt-6 max-w-5xl text-[clamp(54px,9vw,128px)] leading-[.92] text-ivory" data-reveal data-delay=".1">{p.title}</h1>
+        {p.subtitle && <p className="mt-7 max-w-xl text-[19px] text-ivory/80" data-reveal data-delay=".2">{p.subtitle}</p>}
+        <div className="mt-10 flex flex-wrap gap-4" data-reveal data-delay=".3">
+          {p.primary_cta && <Link href={p.primary_cta.href} className="btn">{p.primary_cta.label}</Link>}
+          {p.secondary_cta && <Link href={p.secondary_cta.href} className="btn btn-ghost">{p.secondary_cta.label}</Link>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Signature({ p }: { p: P }) {
+  const pk = p.packages ?? [];
+  if (!pk.length) return null;
+  return (
+    <section className="wrap py-28">
+      <Heading p={p} />
+      <div className="mt-14 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+        {pk.map((x: any, i: number) => <div key={x.slug} data-reveal data-delay={i * 0.08}><PackageCard p={x} /></div>)}
+      </div>
+    </section>
+  );
+}
+
+function Assurance({ p }: { p: P }) {
+  return (
+    <section className="bg-navy py-28 text-ivory">
+      <div className="wrap">
+        <Heading p={p} light />
+        <div className="mt-14 grid gap-px overflow-hidden rounded-[22px] bg-gold2/15 sm:grid-cols-2 lg:grid-cols-5">
+          {(p.items ?? []).map((it: any, i: number) => (
+            <div key={i} className="bg-navy p-7" data-reveal data-delay={i * 0.06}>
+              <p className="font-serif text-[46px] leading-none text-gold2">0{i + 1}</p>
+              <h3 className="mt-5 text-[26px] text-ivory">{it.title}</h3>
+              <p className="mt-2 text-[15px] text-soft">{it.text}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Spotlight({ p }: { p: P }) {
+  return (
+    <section className="relative overflow-hidden bg-night py-32 text-ivory">
+      {p.image_url && <Image src={p.image_url} alt="" fill sizes="100vw" className="object-cover opacity-40" data-parallax />}
+      <div className="absolute inset-0 bg-gradient-to-r from-night via-night/70 to-transparent" />
+      <div className="wrap relative max-w-3xl">
+        <Heading p={p} light />
+        {p.text && <p className="mt-6 max-w-xl text-[18px] text-ivory/80" data-reveal>{p.text}</p>}
+        {p.cta && <Link href={p.cta.href} className="btn mt-10" data-reveal>{p.cta.label}</Link>}
+      </div>
+    </section>
+  );
+}
+
+function WhyUs({ p }: { p: P }) {
+  return (
+    <section className="wrap py-28">
+      <Heading p={p} />
+      <div className="mt-14 grid gap-8 md:grid-cols-3">
+        {(p.items ?? []).map((it: any, i: number) => (
+          <article key={i} data-reveal data-delay={i * 0.08}>
+            {it.image_url && <div className="relative aspect-[4/5] overflow-hidden rounded-[22px]"><Image src={it.image_url} alt="" fill sizes="33vw" className="object-cover" /></div>}
+            <h3 className="mt-6 text-[30px]">{it.title}</h3>
+            <p className="mt-2 text-muted">{it.text}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Testimonials({ p }: { p: P }) {
+  const items = p.items ?? [];
+  if (!items.length) return null;
+  return (
+    <section className="bg-sand py-28">
+      <div className="wrap">
+        <Heading p={p} />
+        <div className="mt-12 grid gap-6 md:grid-cols-3">
+          {items.map((t: any, i: number) => (
+            <figure key={i} className="rounded-[22px] bg-ivory p-8 ring-1 ring-line" data-reveal>
+              <p className="text-gold" aria-label={`${t.rating} out of 5`}>{"★".repeat(t.rating)}</p>
+              <blockquote className="mt-4 font-serif text-[24px] leading-snug">“{t.quote}”</blockquote>
+              <figcaption className="mt-6 text-[14px] text-muted"><b className="text-ink">{t.name}</b>{t.city ? `, ${t.city}` : ""}{t.trip ? ` · ${t.trip}` : ""}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Cta({ p }: { p: P }) {
+  return (
+    <section id="enquire" className="relative overflow-hidden bg-night py-28 text-ivory">
+      {p.image_url && <Image src={p.image_url} alt="" fill sizes="100vw" className="object-cover opacity-30" />}
+      <div className="wrap relative grid gap-12 lg:grid-cols-2 lg:items-center">
+        <div>
+          <h2 className="text-[clamp(42px,6vw,80px)]" data-reveal>{p.title}</h2>
+          {p.text && <p className="mt-6 max-w-md text-[18px] text-ivory/80" data-reveal>{p.text}</p>}
+        </div>
+        <div className="rounded-[26px] bg-ivory p-6 text-ink md:p-9" data-reveal><EnquiryForm source="website_form" /></div>
+      </div>
+    </section>
+  );
+}
+
+function RichText({ p }: { p: P }) {
+  return (
+    <section className="wrap max-w-3xl py-20">
+      {p.title && <h2 className="text-[48px]">{p.title}</h2>}
+      <div className="prose mt-6 text-[18px] text-muted [&_a]:text-gold [&_p]:mb-4" dangerouslySetInnerHTML={{ __html: p.html ?? "" }} />
+    </section>
+  );
+}
+
+export function Faq({ items, title = "Questions, answered" }: { items: { question: string; answer: string }[]; title?: string }) {
+  if (!items?.length) return null;
+  return (
+    <section className="wrap max-w-4xl py-24">
+      <h2 className="text-[48px]">{title}</h2>
+      <div className="mt-10 divide-y divide-line border-y border-line">
+        {items.map((f, i) => (
+          <details key={i} className="group py-5">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-6 font-serif text-[24px]">{f.question}
+              <span className="text-gold transition-transform group-open:rotate-45">+</span></summary>
+            <p className="mt-3 text-muted">{f.answer}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+const REGISTRY: Record<string, (props: { p: P }) => React.ReactNode> = {
+  hero: Hero, destination_rail: DestinationRail, signature_journeys: Signature, assurance: Assurance, spotlight: Spotlight,
+  why_us: WhyUs, testimonials: Testimonials, cta: Cta, rich_text: RichText,
+  faq: ({ p }) => <Faq items={p.items} title={p.title} />,
+};
+
+export default function Sections({ sections }: { sections: Section[] }) {
+  return <>{sections.map((s) => { const C = REGISTRY[s.type]; return C ? <C key={s.id} p={s.props} /> : null; })}</>;
+}

@@ -1,0 +1,21 @@
+# Local services for development. Start with:  docker compose -f infra/docker-compose.yml up -d
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: apexora-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: apexora
+    ports: ["5432:5432"]
+    volumes: [apexora_pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: apexora-mailpit
+    ports: ["8025:8025", "1025:1025"]  # web UI http://localhost:8025, SMTP 1025
+volumes:
+  apexora_pg:
