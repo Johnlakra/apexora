@@ -28,7 +28,7 @@ export default function Header({ site }: { site: SiteData | null }) {
       <header className={`fixed inset-x-0 top-0 z-60 transition-all duration-500 ${solid || open ? "bg-night/88 shadow-[0_1px_0_rgba(231,207,154,.14)] backdrop-blur-xl" : ""} ${banner && !solid ? "top-[36px]" : ""}`}>
         <div className="wrap flex h-[76px] items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5 text-ivory" aria-label="Apexora Holidays home">
-            <Image src={site?.settings.company.mark_url || "/brand/mark.png"} alt="" width={80} height={41} className="h-9 w-auto" priority />
+            <Image src={site?.settings.company.mark_url || "/brand/mark.png"} fallbackSrc="/brand/mark.png" alt="" width={80} height={41} className="h-9 w-auto" priority />
             <span className="font-serif text-[25px] font-semibold leading-none">Apexora<span className="ml-1.5 align-middle text-[10px] tracking-[0.34em] text-gold2">HOLIDAYS</span></span>
           </Link>
           <nav aria-label="Primary" className="hidden items-center gap-8 lg:flex">
