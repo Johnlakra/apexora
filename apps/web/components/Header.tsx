@@ -17,6 +17,10 @@ export default function Header({ site }: { site: SiteData | null }) {
   useEffect(() => setOpen(false), [path]);
   useEffect(() => { document.documentElement.style.overflow = open ? "hidden" : ""; }, [open]);
   if (path.startsWith("/print")) return null;
+  // Pages that open on a light background (no dark hero) need the solid header from the start,
+  // otherwise the ivory logo and menu are invisible against the page.
+  const lightTop = /^\/(itinerary|policies)(\/|$)/.test(path);
+  const isSolid = solid || lightTop;
   const banner = site?.banners.find((b) => b.placement === "top_bar");
   return (
     <>
@@ -25,7 +29,7 @@ export default function Header({ site }: { site: SiteData | null }) {
           {banner.link ? <Link href={banner.link} className="underline-offset-4 hover:underline">{banner.title}</Link> : banner.title}
         </div>
       )}
-      <header className={`fixed inset-x-0 top-0 z-60 transition-all duration-500 ${solid || open ? "bg-night/88 shadow-[0_1px_0_rgba(231,207,154,.14)] backdrop-blur-xl" : ""} ${banner && !solid ? "top-[36px]" : ""}`}>
+      <header className={`fixed inset-x-0 top-0 z-60 transition-all duration-500 ${isSolid || open ? "bg-night/88 shadow-[0_1px_0_rgba(231,207,154,.14)] backdrop-blur-xl" : ""} ${banner && !solid ? "top-[36px]" : ""}`}>
         <div className="wrap flex h-[76px] items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5 text-ivory" aria-label="Apexora Holidays home">
             <Image src={site?.settings.company.mark_url || "/brand/mark.png"} fallbackSrc="/brand/mark.png" alt="" width={80} height={41} className="h-9 w-auto" priority />
