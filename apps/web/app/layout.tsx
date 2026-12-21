@@ -32,7 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
     title: { default: seo?.default_title ?? "Apexora Holidays", template: "%s · Apexora Holidays" },
     description: seo?.default_description,
-    openGraph: { type: "website", siteName: "Apexora Holidays", images: ["/img/dest-europe-1000.webp"] },
+    openGraph: { type: "website", siteName: "Apexora Holidays", images: ["/img/share.jpg"] },
   };
 }
 export const viewport: Viewport = { themeColor: "#000E25" };

@@ -123,6 +123,7 @@ export default async function ItineraryDocument({ q }: { q: Q; origin?: string }
               })}</div></div>
             <div><h3 className="text-[19px] text-navy">{d.title}</h3>
               {d.meal_note && <p className="text-[9.5px] uppercase tracking-[0.18em] text-gold">{d.meal_note}</p>}
+              {img(d.image_url) && <img src={img(d.image_url)} alt="" className="mt-2 h-[42mm] w-full rounded-[10px] object-cover" />}
               <p className="mt-1.5 text-[11px] leading-relaxed">{d.description}</p>
               {d.options?.map((o: any) => <p key={o.key} className="mt-2 text-[10.5px]"><b className="text-gold">Your choice: </b>{o.label}{o.description ? ` — ${o.description}` : ""}</p>)}</div>
           </article>

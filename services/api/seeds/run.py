@@ -87,7 +87,9 @@ def seed_samples(db) -> None:
         if db.scalar(select(Package).where(Package.slug == spec["slug"])):
             continue
         stops = [dict(order=o, city=c, country=co, lat=la, lng=ln, nights=n, image_url=img) for o, c, co, la, ln, n, img in spec["stops"]]
-        days = [dict(day_number=d, stop_order=s, title=t, description=desc, meal_b=m[0], meal_l=m[1], meal_d=m[2], meal_note=note)
+        day_images = spec.get("day_images", {})
+        days = [dict(day_number=d, stop_order=s, title=t, description=desc, meal_b=m[0], meal_l=m[1], meal_d=m[2], meal_note=note,
+                     image_url=day_images.get(d))
                 for d, s, t, desc, m, note in spec["days_"]]
         hotels = [dict(stop_order=i + 1, hotel_class=cls, name=name, room_type=spec["hotel_room"], board=spec["board"])
                   for cls, names in spec["hotels"].items() for i, name in enumerate(names)]
@@ -95,7 +97,7 @@ def seed_samples(db) -> None:
                        child_without_bed_paise=cn * 100, infant_paise=inf * 100, single_supplement_paise=ss * 100)
                   for c, m, s, cb, cn, inf, ss in spec["prices"]]
         scalars = {k: v for k, v in spec.items() if k not in ("destination", "policy_set", "stops", "days_", "hotels", "hotel_room",
-                                                              "board", "inclusions", "exclusions", "options", "prices")}
+                                                              "board", "inclusions", "exclusions", "options", "prices", "day_images")}
         data = PackageIn(
             **scalars, destination_id=dests[spec["destination"]].id, policy_set_id=sets[spec["policy_set"]].id,
             stops=stops, itinerary=days, hotels=hotels, prices=prices, options=spec["options"],

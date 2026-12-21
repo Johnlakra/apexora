@@ -1,10 +1,11 @@
 import { getSite } from "@/lib/api";
 import EnquiryForm from "@/components/EnquiryForm";
+import PageBackdrop from "@/components/PageBackdrop";
 export const metadata = { title: "Contact" };
 export default async function Contact() {
   const c = (await getSite())?.settings.contact;
   return (
-    <section className="bg-night pb-24 pt-40"><div className="wrap grid gap-12 lg:grid-cols-2">
+    <section className="relative overflow-hidden bg-night pb-24 pt-40"><PageBackdrop src="/img/why-support-900.webp" /><div className="wrap relative grid gap-12 lg:grid-cols-2">
       <div className="text-ivory"><p className="eyebrow">Contact</p><h1 className="mt-4 text-[80px]">Talk to us</h1>
         <ul className="mt-8 space-y-3 text-[18px] text-ivory/85">
           {c?.phone && <li>Call <a className="text-gold2" href={`tel:${c.phone}`}>{c.phone}</a></li>}

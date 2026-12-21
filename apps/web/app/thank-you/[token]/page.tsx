@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatINR } from "@apexora/shared";
 import { getQuote } from "@/lib/api";
+import PageBackdrop from "@/components/PageBackdrop";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Thank you", robots: { index: false } };
@@ -11,8 +12,9 @@ export default async function ThankYou({ params }: { params: Promise<{ token: st
   const q = await getQuote(token, false);
   if (!q) notFound();
   return (
-    <section className="min-h-[100svh] bg-night pb-24 pt-40 text-ivory">
-      <div className="wrap max-w-3xl text-center">
+    <section className="relative min-h-[100svh] overflow-hidden bg-night pb-24 pt-40 text-ivory">
+      <PageBackdrop src="/img/cta-night-1193.webp" />
+      <div className="wrap relative max-w-3xl text-center">
         <p className="eyebrow justify-center">Reference {q.lead_code}</p>
         <h1 className="mt-5 text-[clamp(48px,7vw,92px)]">Thank you, {q.customer.name.split(" ")[0]}.</h1>
         <p className="mx-auto mt-5 max-w-xl text-[19px] text-ivory/80">Your personalised itinerary for <b className="text-gold2">{q.snapshot.package.title}</b> is ready. A travel advisor will call you shortly.</p>

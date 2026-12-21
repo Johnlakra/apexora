@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "@/components/CmsImage";
 import Link from "next/link";
 import { getDestinations } from "@/lib/api";
+import PageBackdrop from "@/components/PageBackdrop";
 
 export const metadata: Metadata = { title: "Destinations", description: "International and India holidays by Apexora." };
 
@@ -10,7 +11,7 @@ export default async function Destinations({ searchParams }: { searchParams: Pro
   const list = (await getDestinations(region === "international" || region === "domestic" ? region : undefined)) ?? [];
   return (
     <>
-      <section className="bg-night pb-16 pt-40 text-ivory"><div className="wrap">
+      <section className="relative overflow-hidden bg-night pb-16 pt-40 text-ivory"><PageBackdrop src="/img/hero-backdrop-1193.webp" position="center 60%" /><div className="wrap relative">
         <p className="eyebrow">Destinations</p>
         <h1 className="mt-4 text-[clamp(52px,8vw,110px)]">{region === "domestic" ? "Incredible India" : region === "international" ? "The world, handled" : "Where will you go next?"}</h1>
         <div className="mt-8 flex gap-2">

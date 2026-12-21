@@ -153,7 +153,7 @@ HOME_SECTIONS = [
         "subtitle": "Premium holidays across Europe, Asia and India — Indian meals, expert tour managers and every detail looked after.",
         "primary_cta": {"label": "Explore journeys", "href": "/destinations"},
         "secondary_cta": {"label": "Plan my trip", "href": "/plan-my-trip"},
-        "image_url": "/img/dest-europe-1000.webp", "video_url": None,
+        "image_url": "/img/hero-backdrop-1193.webp", "video_url": None,
     }),
     ("destination_rail", "Where will you go next", {
         "eyebrow": "Destinations", "title": "Where will you go next?",
@@ -176,21 +176,21 @@ HOME_SECTIONS = [
     ("spotlight", "Char Dham 2027", {
         "eyebrow": "Char Dham Yatra 2027", "title": "The Yatra opens in May. Seats go in March.",
         "text": "Temple dates are announced on Basant Panchami and Maha Shivratri. Register your interest now and we'll hold your preferred dates the day bookings open.",
-        "cta": {"label": "Register interest", "href": "/char-dham-2027"}, "image_url": "/img/dest-chardham-1000.webp",
+        "cta": {"label": "Register interest", "href": "/char-dham-2027"}, "image_url": "/img/band-chardham-1345.webp",
     }),
     ("why_us", "Why Apexora", {
         "eyebrow": "Why Apexora", "title": "A specialist, not a search engine",
         "items": [
-            {"title": "Destination specialists", "text": "Advisors who have travelled the routes they sell.", "image_url": "/img/dest-japan-1000.webp"},
-            {"title": "Tailored, not templated", "text": "Change hotels, nights or activities and see the price instantly.", "image_url": "/img/dest-kerala-1000.webp"},
-            {"title": "Support that answers", "text": "A real person on WhatsApp before, during and after your trip.", "image_url": "/img/dest-kashmir-1000.webp"},
+            {"title": "Destination specialists", "text": "Advisors who have travelled the routes they sell.", "image_url": "/img/why-specialist-900.webp"},
+            {"title": "Tailored, not templated", "text": "Change hotels, nights or activities and see the price instantly.", "image_url": "/img/why-tailor-900.webp"},
+            {"title": "Support that answers", "text": "A real person on WhatsApp before, during and after your trip.", "image_url": "/img/why-support-900.webp"},
         ],
     }),
     ("testimonials", "Testimonials", {"eyebrow": "Travellers", "title": "Stories from the road"}),
     ("cta", "Final CTA", {
         "title": "Tell us where. We'll handle the rest.",
         "text": "Share a few details and receive a personalised itinerary PDF in minutes.",
-        "cta": {"label": "Plan my trip", "href": "/plan-my-trip"}, "image_url": "/img/dest-dubai-1000.webp",
+        "cta": {"label": "Plan my trip", "href": "/plan-my-trip"}, "image_url": "/img/cta-night-1193.webp",
     }),
 ]
 

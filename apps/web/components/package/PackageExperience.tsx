@@ -1,4 +1,5 @@
 "use client";
+import Image from "@/components/CmsImage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { formatINR, previewTotal, resolveOptions } from "@apexora/shared";
@@ -106,6 +107,11 @@ export default function PackageExperience({ pkg }: { pkg: PackageDetail }) {
                     </span>
                   </div>
                   <h3 className="mt-3 text-[28px]">{d.title}</h3>
+                  {d.image_url && (
+                    <div className="relative mt-4 aspect-[16/9] overflow-hidden rounded-[14px] bg-navy">
+                      <Image src={d.image_url} alt={d.title} fill sizes="(max-width:1024px) 92vw, 560px" className="object-cover" />
+                    </div>
+                  )}
                   {d.description && <p className="mt-2 text-muted">{d.description}</p>}
                   {d.meal_note && <p className="mt-2 text-[13px] italic text-muted">{d.meal_note}</p>}
                   {dayOpts.map((o) => <p key={o.key} className="mt-3 inline-flex rounded-full bg-gold/15 px-3 py-1 text-[13px] font-bold text-navy">Added: {o.label}</p>)}
