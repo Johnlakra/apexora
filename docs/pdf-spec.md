@@ -30,3 +30,13 @@ Rules
 - Missing optional data hides the label rather than printing blanks.
 - Every generation stores a new `media` file and links it to the quote version; file name `Apexora-<Package-slug>-<QuoteNo>-v<N>.pdf`.
 - Target: < 8 s generation, < 6 MB file (images resized to 1600px, JPEG q80).
+
+## PDF modes (`PDF_MODE`, API setting)
+
+- **browser** (default, used on Render's free plan): every "Download PDF" link opens the website page
+  `/print/quote/{token}?print=1`. It waits for the map, fonts and images, then opens the browser's print
+  dialog; the visitor chooses **Save as PDF**. The tab title (`Apexora-{slug}-{quote}-v{n}`) becomes the
+  file name. Old API links (`/public/quotes/{token}/pdf`) redirect to the same page. No Chromium on the server.
+- **server**: the API renders the PDF with Playwright (needs about 2 GB RAM, e.g. Render Standard) and
+  stores it under `/media/pdfs`. Playwright loads `/print/quote/{token}?render=server`, which hides the
+  on-screen toolbar.

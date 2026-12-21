@@ -42,11 +42,18 @@ class Settings(BaseSettings):
     ENQUIRY_RATE_LIMIT: str = "5/minute"
     LOGIN_RATE_LIMIT: str = "10/minute"
     PDF_ENABLED: bool = True
+    # "browser": "Download PDF" opens the website's print page and the visitor saves it with the browser's
+    # print dialog (no Chromium on the server). "server": the API renders the PDF with Playwright.
+    PDF_MODE: str = "browser"
     PDF_CHROME_PATH: str = ""  # optional: use an installed Chrome/Chromium instead of Playwright's download
 
     @property
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+
+    @property
+    def server_pdf(self) -> bool:
+        return self.PDF_MODE == "server"
 
     @property
     def is_prod(self) -> bool:

@@ -16,7 +16,7 @@ from app.schemas.crm import EnquiryIn, EnquiryOut, SelectionIn
 from app.services.catalogue import destination_out, package_card, package_full, published_package_counts
 from app.services.crm import (
     create_quote, destination_by_slug, find_or_create_customer, log_activity, next_assignee, price_selection,
-    resolve_package, share_url, whatsapp_url,
+    pdf_link, print_url, resolve_package, share_url, whatsapp_url,
 )
 from app.services.notify import send_email
 from app.services.settings_store import all_public_settings, get_setting
@@ -189,7 +189,7 @@ def enquiry(request: Request, body: EnquiryIn, bg: BackgroundTasks, db: Session 
                     f"<p>{title} · {body.travel_month or ''} · {body.budget_band or ''}</p><p>{body.message or ''}</p>"
                     f"<p><a href='{settings.ERP_URL}/leads/{lead.id}'>Open in ERP</a></p>")
     return {"lead_code": lead.code, "quote_token": token, "whatsapp_url": wa,
-            "pdf_url": f"{settings.API_PUBLIC_URL}/public/quotes/{token}/pdf" if token else None}
+            "pdf_url": pdf_link(token) if token else None}
 
 
 def _quote_by_token(db: Session, token: str) -> Quote:
@@ -216,7 +216,7 @@ def quote_by_token(token: str, request: Request, db: Session = Depends(get_db), 
         "number": q.number, "version": q.version, "status": q.status, "created_at": q.created_at,
         "valid_until": q.valid_until, "customer": {"name": lead.customer.name, "city": lead.customer.city},
         "lead_code": lead.code, "selection": q.selection, "snapshot": q.snapshot, "price_breakdown": q.price_breakdown,
-        "pdf_url": q.pdf_url,
+        "pdf_url": q.pdf_url if settings.server_pdf else None,
         "advisor": {"name": advisor.name, "phone": advisor.phone, "email": advisor.email} if advisor else None,
         "company": get_setting(db, "company"), "contact": contact, "social": get_setting(db, "social"),
         "whatsapp_url": whatsapp_url(db, f"Hi Apexora! About my itinerary {q.number}."),
@@ -226,6 +226,8 @@ def quote_by_token(token: str, request: Request, db: Session = Depends(get_db), 
 @router.get("/quotes/{token}/pdf")
 async def quote_pdf(token: str, db: Session = Depends(get_db), refresh: bool = False):
     q = _quote_by_token(db, token)
+    if not settings.server_pdf:  # browser mode: hand over to the website's print page
+        return RedirectResponse(print_url(token), status_code=302)
     if not settings.PDF_ENABLED:
         raise HTTPException(503, "PDF generation is not available right now")
     if q.pdf_url is None or refresh:

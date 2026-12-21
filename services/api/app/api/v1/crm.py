@@ -8,6 +8,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.audit import audit, snapshot
+from app.core.config import settings
 from app.core.permissions import Principal, require
 from app.db.session import get_db
 from app.models import Customer, Lead, LeadActivity, Package, Quote, User
@@ -21,7 +22,7 @@ from app.schemas.crm import (
 from app.core.utils import lead_code, normalize_phone
 from app.services.crm import (
     change_stage, create_quote, find_or_create_customer, get_lead_scoped, lead_out, log_activity, now,
-    resolve_package, scoped_lead_query, share_url, whatsapp_url,
+    print_url, resolve_package, scoped_lead_query, share_url, whatsapp_url,
 )
 from app.services.notify import send_email
 
@@ -241,6 +242,8 @@ async def quote_pdf(quote_id: int, token: str, db: Session = Depends(get_db), p:
     if q is None or q.share_token_hash != sha256(token):
         raise HTTPException(404, "Quote not found or link outdated")
     get_lead_scoped(db, q.lead_id, p.perms.scope("leads"), p.id)
+    if not settings.server_pdf:  # browser mode: staff open the print page and save it as PDF
+        return {"pdf_url": print_url(token)}
     slug = q.snapshot.get("package", {}).get("slug", "itinerary")
     q.pdf_url = await render_quote_pdf(token, f"Apexora-{slug}-{q.number}-v{q.version}")
     db.commit()
@@ -256,11 +259,12 @@ def send_quote(quote_id: int, token: str, bg: BackgroundTasks, db: Session = Dep
         raise HTTPException(404, "Quote not found or link outdated")
     lead = get_lead_scoped(db, q.lead_id, p.perms.scope("leads"), p.id)
     link = share_url(token)
+    pdf = q.pdf_url if settings.server_pdf else print_url(token)
     title = q.snapshot.get("package", {}).get("title", "your trip")
     if lead.customer.email:
         bg.add_task(send_email, lead.customer.email, f"Your Apexora itinerary — {title}",
                     f"<p>Dear {lead.customer.name},</p><p>Here is your personalised itinerary for <b>{title}</b>.</p>"
-                    f"<p><a href='{link}'>View your itinerary</a>{' · <a href=' + repr(q.pdf_url) + '>Download PDF</a>' if q.pdf_url else ''}</p>"
+                    f"<p><a href='{link}'>View your itinerary</a>{f" · <a href='{pdf}'>Download PDF</a>" if pdf else ''}</p>"
                     f"<p>Your advisor: {p.user.name}{' · ' + p.user.phone if p.user.phone else ''}</p>")
     q.status = "sent"
     if lead.stage in ("new", "contacted", "qualified"):

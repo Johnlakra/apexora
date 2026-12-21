@@ -225,3 +225,13 @@ def destination_by_slug(db: Session, slug: str | None) -> Destination | None:
 
 def share_url(token: str) -> str:
     return f"{settings.WEB_URL}/itinerary/{token}"
+
+
+def print_url(token: str) -> str:
+    """Website print page; ?print=1 opens the browser's print dialog (Save as PDF)."""
+    return f"{settings.WEB_URL}/print/quote/{token}?print=1"
+
+
+def pdf_link(token: str) -> str:
+    """Public 'Download PDF' link for a quote, depending on PDF_MODE."""
+    return f"{settings.API_PUBLIC_URL}/public/quotes/{token}/pdf" if settings.server_pdf else print_url(token)

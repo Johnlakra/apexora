@@ -109,3 +109,19 @@ def test_site_sections_editing(client):
     assert public["sections"][0]["type"] == "cta"
     assert all(s["type"] != "why_us" for s in public["sections"])
     assert client.put(f"/v1/site/pages/{home['id']}/sections", json={"sections": [{"type": "nope"}]}, headers=editor).status_code == 422
+
+
+def test_browser_pdf_mode_links(client):
+    """PDF_MODE=browser (default): every 'Download PDF' link goes to the website print page."""
+    assert settings.PDF_MODE == "browser"
+    out = client.post("/public/enquiries", json={**ENQ, "phone": "+91 99887 66554"}).json()
+    token = out["quote_token"]
+    print_link = f"{settings.WEB_URL}/print/quote/{token}?print=1"
+    assert out["pdf_url"] == print_link
+    r = client.get(f"/public/quotes/{token}/pdf", follow_redirects=False)  # old/emailed API links still work
+    assert r.status_code == 302 and r.headers["location"] == print_link
+    admin = login(client, settings.SUPERADMIN_EMAIL, settings.SUPERADMIN_PASSWORD)
+    lead = client.get(f"/v1/leads?q={out['lead_code']}", headers=admin).json()["items"][0]
+    quote = client.post(f"/v1/leads/{lead['id']}/quotes", json={"selection": ENQ["selection"]}, headers=admin).json()
+    pdf = client.post(f"/v1/quotes/{quote['id']}/pdf?token={quote['share_token']}", headers=admin).json()
+    assert pdf["pdf_url"] == f"{settings.WEB_URL}/print/quote/{quote['share_token']}?print=1"

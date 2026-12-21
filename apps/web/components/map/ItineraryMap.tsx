@@ -98,7 +98,18 @@ export default function ItineraryMap({ stops, activeStop = null, isStatic = fals
         coords.forEach((c) => b.extend(c));
         m.fitBounds(b, { padding: isStatic ? 70 : { top: 70, bottom: 70, left: 60, right: 60 }, maxZoom: 9, duration: isStatic ? 0 : 1200 });
       }
-      if (isStatic) m.once("idle", () => { (window as any).__PRINT_READY__ = true; });
+      if (isStatic) m.once("idle", () => {
+        // Freeze the WebGL canvas into an <img> so browser printing never captures a blank canvas.
+        try {
+          const canvas = m.getCanvas();
+          const snap = document.createElement("img");
+          snap.src = canvas.toDataURL("image/png");
+          snap.alt = "";
+          snap.className = "apx-map-snapshot";
+          canvas.parentElement?.appendChild(snap);
+        } catch (e) { console.warn("map snapshot", e); }
+        (window as any).__PRINT_READY__ = true;
+      });
     })();
   }, [stops, ready, isStatic, onSelect]);
 

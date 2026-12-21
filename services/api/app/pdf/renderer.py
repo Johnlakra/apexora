@@ -142,7 +142,7 @@ async def render_quote_pdf(token: str, file_stem: str) -> str:
     out_dir.mkdir(parents=True, exist_ok=True)
     filename = f"{_safe(file_stem)}.pdf"
     path = out_dir / filename
-    url = f"{settings.WEB_URL}/print/quote/{token}"
+    url = f"{settings.WEB_URL}/print/quote/{token}?render=server"  # no on-screen toolbar
     await _submit(_render(url, path))
     return f"{settings.API_PUBLIC_URL}{settings.MEDIA_URL}/pdfs/{filename}"
 

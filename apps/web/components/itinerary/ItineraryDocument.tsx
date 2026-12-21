@@ -16,14 +16,15 @@ function Page({ children, dark = false, title }: { children: React.ReactNode; da
 }
 
 /** Itinerary document — the same markup renders the online itinerary and the PDF (docs/pdf-spec.md). */
-export default async function ItineraryDocument({ q, origin }: { q: Q; origin: string }) {
+// Images use same-site relative paths, so they load over HTTPS in the browser and in the server renderer.
+export default async function ItineraryDocument({ q }: { q: Q; origin?: string }) {
   const s = q.snapshot, pk = s.package, b = q.price_breakdown;
   const stopCity = (o?: number | null) => s.stops.find((x: any) => x.order === o)?.city;
   const hotelFor = (o: number) => s.hotels.find((h: any) => h.stop_order === o);
   const meals = s.days.reduce((a: number[], d: any) => [a[0] + +d.meal_b, a[1] + +d.meal_l, a[2] + +d.meal_d], [0, 0, 0]);
   const qr = await QRCode.toDataURL(q.whatsapp_url, { margin: 0, width: 220, color: { dark: "#0A1F44", light: "#FBF7EE" } });
   const policy = (kind: string) => s.policies.filter((p: any) => p.kind === kind);
-  const img = (u?: string | null) => (u ? (u.startsWith("http") ? u : `${origin}${u}`) : undefined);
+  const img = (u?: string | null) => u || undefined;
   const selectedOptions = s.options.filter((o: any) => o.selected && !o.default_selected);
   const changedDays = s.days.reduce((n: number, d: any) => n + (d.options?.length ? 1 : 0), 0);
 
@@ -40,7 +41,7 @@ export default async function ItineraryDocument({ q, origin }: { q: Q; origin: s
         {img(pk.hero_url) && <img src={img(pk.hero_url)} alt="" className="absolute inset-0 h-[58%] w-full object-cover opacity-80" />}
         <div className="absolute inset-x-0 top-0 h-[58%] bg-gradient-to-b from-night/40 via-transparent to-night" />
         <div className="relative flex min-h-[285mm] flex-col justify-end p-[16mm]">
-          <img src={`${origin}/brand/mark.png`} alt="" className="absolute left-[16mm] top-[14mm] h-10" />
+          <img src="/brand/mark.png" alt="" className="absolute left-[16mm] top-[14mm] h-10" />
           <p className="absolute right-[16mm] top-[16mm] text-right text-[9px] tracking-[0.3em] text-gold2">ITINERARY {q.number}<br />PREPARED FOR {q.customer.name.toUpperCase()}</p>
           <h1 className="text-[54px] leading-[.95] text-ivory">{pk.title}</h1>
           <div className="mt-8 grid grid-cols-3 gap-x-6 gap-y-5">
@@ -181,7 +182,7 @@ export default async function ItineraryDocument({ q, origin }: { q: Q; origin: s
       {/* 16. Contact */}
       <Page dark>
         <div className="flex min-h-[250mm] flex-col justify-between">
-          <div><img src={`${origin}/brand/logo.png`} alt="Apexora Holidays" className="w-[70mm]" />
+          <div><img src="/brand/logo.png" alt="Apexora Holidays" className="w-[70mm]" />
             <h2 className="mt-12 text-[46px] text-ivory">Talk to Apexora</h2>
             <p className="mt-3 max-w-[120mm] text-[13px] text-soft">Your advisor is one call or WhatsApp away. Quote <b className="text-gold2">{q.number}</b> when you get in touch.</p></div>
           <div className="grid grid-cols-[1fr_46mm] items-end gap-10">
