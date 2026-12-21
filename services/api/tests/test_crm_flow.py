@@ -125,3 +125,11 @@ def test_browser_pdf_mode_links(client):
     quote = client.post(f"/v1/leads/{lead['id']}/quotes", json={"selection": ENQ["selection"]}, headers=admin).json()
     pdf = client.post(f"/v1/quotes/{quote['id']}/pdf?token={quote['share_token']}", headers=admin).json()
     assert pdf["pdf_url"] == f"{settings.WEB_URL}/print/quote/{quote['share_token']}?print=1"
+
+
+def test_url_settings_ignore_trailing_slash():
+    from app.core.config import Settings
+    s = Settings(WEB_URL="https://site.app/", ERP_URL="https://erp.app/", API_PUBLIC_URL="https://api.app/",
+                 CORS_ORIGINS="https://site.app/, https://erp.app")
+    assert (s.WEB_URL, s.ERP_URL, s.API_PUBLIC_URL) == ("https://site.app", "https://erp.app", "https://api.app")
+    assert s.cors_origins == ["https://site.app", "https://erp.app"]

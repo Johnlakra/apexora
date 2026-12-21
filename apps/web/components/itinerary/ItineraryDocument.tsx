@@ -7,8 +7,9 @@ const Label = ({ children }: { children: React.ReactNode }) => <p className="pri
 const MEALS = ["B", "L", "D"] as const;
 
 function Page({ children, dark = false, title }: { children: React.ReactNode; dark?: boolean; title?: string }) {
+  // Dark pages are full A4 sheets; light pages are sections that flow across sheets.
   return (
-    <section className={`print-page ${dark ? "bg-night text-ivory" : "bg-ivory text-ink"}`}>
+    <section className={dark ? "print-sheet bg-night text-ivory" : "print-section text-ink"}>
       {title && <h2 className={`mb-6 text-[34px] ${dark ? "text-ivory" : "text-navy"}`}>{title}</h2>}
       {children}
     </section>
@@ -37,7 +38,7 @@ export default async function ItineraryDocument({ q }: { q: Q; origin?: string }
   return (
     <div className="print-root">
       {/* 1. Cover */}
-      <section className="print-page relative bg-night !p-0 text-ivory">
+      <section className="print-sheet bg-night !p-0 text-ivory">
         {img(pk.hero_url) && <img src={img(pk.hero_url)} alt="" className="absolute inset-0 h-[58%] w-full object-cover opacity-80" />}
         <div className="absolute inset-x-0 top-0 h-[58%] bg-gradient-to-b from-night/40 via-transparent to-night" />
         <div className="relative flex min-h-[285mm] flex-col justify-end p-[16mm]">

@@ -106,7 +106,7 @@ export default function ItineraryMap({ stops, activeStop = null, isStatic = fals
           snap.src = canvas.toDataURL("image/png");
           snap.alt = "";
           snap.className = "apx-map-snapshot";
-          canvas.parentElement?.appendChild(snap);
+          canvas.after(snap); // directly above the canvas, below the numbered markers
         } catch (e) { console.warn("map snapshot", e); }
         (window as any).__PRINT_READY__ = true;
       });

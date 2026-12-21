@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -47,9 +48,15 @@ class Settings(BaseSettings):
     PDF_MODE: str = "browser"
     PDF_CHROME_PATH: str = ""  # optional: use an installed Chrome/Chromium instead of Playwright's download
 
+    @field_validator("WEB_URL", "ERP_URL", "API_PUBLIC_URL", mode="after")
+    @classmethod
+    def _no_trailing_slash(cls, v: str) -> str:
+        return v.strip().rstrip("/")  # "https://site.app/" would otherwise build "https://site.app//print/..."
+
     @property
     def cors_origins(self) -> list[str]:
-        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+        # Browsers send the Origin without a trailing slash, so normalise what was typed into the setting.
+        return [o.strip().rstrip("/") for o in self.CORS_ORIGINS.split(",") if o.strip()]
 
     @property
     def server_pdf(self) -> bool:

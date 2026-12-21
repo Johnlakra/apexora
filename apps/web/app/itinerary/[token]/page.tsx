@@ -19,7 +19,7 @@ export default async function SharedItinerary({ params }: { params: Promise<{ to
         <div className="flex gap-3"><a className="btn" href={`/print/quote/${token}?print=1`} target="_blank" rel="noreferrer">Download PDF</a>
           <a className="btn btn-dark" href={q.whatsapp_url} target="_blank" rel="noreferrer">WhatsApp advisor</a></div>
       </div>
-      <div className="mx-auto w-fit max-w-full overflow-x-auto shadow-2xl [&_.print-page]:mb-6"><ItineraryDocument q={q} origin={origin} /></div>
+      <div className="mx-auto w-fit max-w-full overflow-x-auto shadow-2xl"><ItineraryDocument q={q} origin={origin} /></div>
     </div>
   );
 }

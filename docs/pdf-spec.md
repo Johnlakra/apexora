@@ -40,3 +40,12 @@ Rules
 - **server**: the API renders the PDF with Playwright (needs about 2 GB RAM, e.g. Render Standard) and
   stores it under `/media/pdfs`. Playwright loads `/print/quote/{token}?render=server`, which hides the
   on-screen toolbar.
+
+## Page flow (Dec 2026)
+
+Only the cover and the "Talk to Apexora" back page are fixed A4 sheets (`.print-sheet`, full-bleed via
+`@page full { margin: 0 }`). Every other section is a `.print-section` that flows across sheets with
+14 mm top/bottom page margins, so short sections share a page and long ones continue on the next sheet
+instead of leaving half-empty pages. Rows, day entries, hotel cards and policy blocks never split
+(`break-inside: avoid`); headings stay with their content. Flowing pages print on white. On screen the
+same markup reads as one continuous document.
