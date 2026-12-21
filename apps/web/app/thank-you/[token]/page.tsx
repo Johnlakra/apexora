@@ -18,7 +18,7 @@ export default async function ThankYou({ params }: { params: Promise<{ token: st
         <p className="eyebrow justify-center">Reference {q.lead_code}</p>
         <h1 className="mt-5 text-[clamp(48px,7vw,92px)]">Thank you, {q.customer.name.split(" ")[0]}.</h1>
         <p className="mx-auto mt-5 max-w-xl text-[19px] text-ivory/80">Your personalised itinerary for <b className="text-gold2">{q.snapshot.package.title}</b> is ready. A travel advisor will call you shortly.</p>
-        <p className="mt-6 font-serif text-[40px] text-gold2">{formatINR(q.price_breakdown.total_paise)}</p>
+        <p className="price mt-6 text-[40px] text-gold2">{formatINR(q.price_breakdown.total_paise)}</p>
         <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
           <a className="btn" href={`/print/quote/${token}?print=1`} target="_blank" rel="noreferrer">Download PDF</a>
           <Link className="btn btn-ghost" href={`/itinerary/${token}`}>View online</Link>

@@ -147,7 +147,7 @@ export default function PackageExperience({ pkg }: { pkg: PackageDetail }) {
             <p className="text-[14px] text-soft">Market price <span className="line-through">{formatINR(row.market_price_paise)}</span>
               <span className="ml-2 rounded-full bg-gold px-2 py-0.5 text-[11px] font-bold text-night">Save {formatINR(row.market_price_paise - row.selling_price_paise)}</span></p>
           )}
-          <p className="mt-2 font-serif text-[44px] leading-none text-gold2">{formatINR(row?.selling_price_paise)}</p>
+          <p className="price mt-2 text-[44px] leading-none text-gold2">{formatINR(row?.selling_price_paise)}</p>
           <p className="text-[13px] text-soft">per adult, twin sharing</p>
 
           <fieldset className="mt-6">
@@ -216,7 +216,7 @@ export default function PackageExperience({ pkg }: { pkg: PackageDetail }) {
           <div className="mt-6 border-t border-gold2/15 pt-5">
             <div className="flex items-baseline justify-between">
               <span className="text-[14px] text-soft">Your price{server ? "" : " (estimate)"}</span>
-              <span className="font-serif text-[36px] text-ivory">{formatINR(total)}</span>
+              <span className="price text-[36px] text-ivory">{formatINR(total)}</span>
             </div>
             {server && server.tcs_paise > 0 && <p className="mt-1 text-right text-[12px] text-soft">incl. {formatINR(server.tcs_paise)} TCS (2%, adjustable in ITR)</p>}
             {server && server.savings_paise > 0 && <p className="text-right text-[12px] text-gold2">You save {formatINR(server.savings_paise)} vs market price</p>}

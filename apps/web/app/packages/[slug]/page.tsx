@@ -43,7 +43,7 @@ export default async function PackagePage({ params }: { params: Promise<{ slug: 
           {p.subtitle && <p className="mt-5 max-w-2xl text-[19px] text-ivory/80">{p.subtitle}</p>}
           <p className="mt-6 text-[15px] tracking-wide text-gold2">{p.route}</p>
           <div className="mt-8 flex flex-wrap items-end gap-6">
-            <div><p className="text-[13px] text-soft">From</p><p className="font-serif text-[44px] leading-none">{formatINR(low?.selling_price_paise)}<span className="ml-2 font-sans text-[14px] text-soft">per person</span></p></div>
+            <div><p className="text-[13px] text-soft">From</p><p className="price text-[44px] leading-none">{formatINR(low?.selling_price_paise)}<span className="ml-2 text-[14px] font-normal text-soft">per person</span></p></div>
             <a href="#customise" className="btn">Customise & get PDF</a>
           </div>
         </div>

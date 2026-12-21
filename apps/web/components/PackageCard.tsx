@@ -23,7 +23,7 @@ export default function PackageCard({ p, priority = false }: { p: P; priority?: 
         <div className="mt-5 flex items-end justify-between border-t border-line pt-4">
           <div>
             {p.market_price_paise && save > 0 && <p className="text-[13px] text-muted line-through">{formatINR(p.market_price_paise)}</p>}
-            <p className="font-serif text-[26px] leading-none text-navy">{formatINR(p.starting_price_paise)}<span className="ml-1 font-sans text-[12px] text-muted">/ person</span></p>
+            <p className="price text-[26px] leading-none text-navy">{formatINR(p.starting_price_paise)}<span className="ml-1 text-[12px] font-normal text-muted">/ person</span></p>
           </div>
           <span className="text-[13px] font-bold text-gold group-hover:underline">View journey →</span>
         </div>

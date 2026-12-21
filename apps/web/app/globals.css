@@ -40,6 +40,15 @@
   .rule-gold { background: linear-gradient(90deg, transparent, var(--color-gold), transparent); height: 1px; }
 }
 
+/* Prices and amounts: clean sans (Lato) with lining, tabular figures, so numbers read at a glance and
+   line up in tables. Cormorant's old-style figures stay for headings only. Size and colour come from the element. */
+@utility price {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.005em;
+}
+
 /* Lenis */
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }

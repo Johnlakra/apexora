@@ -53,7 +53,7 @@ export default async function ItineraryDocument({ q }: { q: Q; origin?: string }
           <div className="mt-8 grid grid-cols-3 items-end gap-6 border-t border-gold2/25 pt-6">
             <div><Label>Market price</Label><p className="mt-1 text-[16px] text-soft line-through">{formatINR(b.market_total_paise)}</p></div>
             <div><Label>You save</Label><p className="mt-1 text-[16px] text-gold2">{formatINR(b.savings_paise)}</p></div>
-            <div><Label>Your price</Label><p className="mt-1 font-serif text-[34px] leading-none text-ivory">{formatINR(b.total_paise)}</p>
+            <div><Label>Your price</Label><p className="price mt-1 text-[34px] leading-none text-ivory">{formatINR(b.total_paise)}</p>
               <p className="text-[9px] text-soft">{b.travellers.adults} adult{b.travellers.adults > 1 ? "s" : ""}{b.travellers.children_with_bed + b.travellers.children_without_bed ? ` + ${b.travellers.children_with_bed + b.travellers.children_without_bed} child` : ""} · valid till {q.valid_until}</p></div>
           </div>
         </div>
@@ -165,10 +165,10 @@ export default async function ItineraryDocument({ q }: { q: Q; origin?: string }
         </div>
         <div className="mt-6 rounded-xl bg-sand p-4 text-[10.5px]"><Label>Price breakdown</Label>
           <table className="mt-2 w-full"><tbody>
-            {b.lines.map((l: any, k: number) => <tr key={k}><td className="py-0.5">{l.label}{l.qty > 1 ? ` × ${l.qty}` : ""}</td><td className="text-right">{formatINR(l.amount_paise)}</td></tr>)}
-            {b.gst_paise > 0 && <tr><td>GST ({b.gst_percent}%)</td><td className="text-right">{formatINR(b.gst_paise)}</td></tr>}
-            {b.tcs_paise > 0 && <tr><td>TCS ({b.tcs_percent}%, adjustable in ITR)</td><td className="text-right">{formatINR(b.tcs_paise)}</td></tr>}
-            <tr className="border-t border-line font-bold"><td className="pt-1">Total</td><td className="pt-1 text-right">{formatINR(b.total_paise)}</td></tr>
+            {b.lines.map((l: any, k: number) => <tr key={k}><td className="py-0.5">{l.label}{l.qty > 1 ? ` × ${l.qty}` : ""}</td><td className="text-right tabular-nums">{formatINR(l.amount_paise)}</td></tr>)}
+            {b.gst_paise > 0 && <tr><td>GST ({b.gst_percent}%)</td><td className="text-right tabular-nums">{formatINR(b.gst_paise)}</td></tr>}
+            {b.tcs_paise > 0 && <tr><td>TCS ({b.tcs_percent}%, adjustable in ITR)</td><td className="text-right tabular-nums">{formatINR(b.tcs_paise)}</td></tr>}
+            <tr className="border-t border-line font-bold"><td className="pt-1">Total</td><td className="pt-1 text-right tabular-nums">{formatINR(b.total_paise)}</td></tr>
           </tbody></table></div>
       </Page>
 
