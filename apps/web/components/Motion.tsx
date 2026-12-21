@@ -20,6 +20,11 @@ export default function Motion() {
         const loop = (t: number) => { lenis.raf(t); raf = requestAnimationFrame(loop); };
         raf = requestAnimationFrame(loop);
         (window as any).__lenis = lenis;
+        // hold smooth-scroll while the first-visit intro covers the page
+        if (!document.documentElement.classList.contains("intro-done")) {
+          lenis.stop();
+          window.addEventListener("apx:intro-done", () => lenis?.start(), { once: true });
+        }
       }
       const ctx = gsap.context(() => {
         gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {

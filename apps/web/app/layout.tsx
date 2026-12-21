@@ -6,6 +6,18 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Motion from "@/components/Motion";
 import WhatsAppFloat from "@/components/WhatsAppFloat";
+import IntroScreen from "@/components/IntroScreen";
+
+// Runs before first paint. Marks JS as available (html.js), then decides whether the intro plays:
+// once per browser session, never on itinerary / print / thank-you pages, never for reduced-motion users.
+// A safety timer guarantees the page is never left covered. If React ever resets <html> classes,
+// everything simply shows without animation.
+const INTRO_GATE = "(function(){var d=document.documentElement;d.classList.add('js');" +
+  "function skip(){d.classList.add('no-intro','intro-done')}" +
+  "try{var p=location.pathname,seen=sessionStorage.getItem('apx-intro')==='1',rm=matchMedia('(prefers-reduced-motion: reduce)').matches;" +
+  "if(seen||rm||/^\\/(print|itinerary|thank-you)(\\/|$)/.test(p)){skip()}else{sessionStorage.setItem('apx-intro','1');" +
+  "setTimeout(function(){if(!d.classList.contains('no-intro')){skip();var e=document.getElementById('apx-intro');if(e)e.remove();" +
+  "window.dispatchEvent(new Event('apx:intro-done'))}},9000)}}catch(e){skip()}})();";
 
 // Self-hosted (SIL Open Font License) so builds never depend on Google Fonts being reachable.
 const cormorant = localFont({
@@ -44,6 +56,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     // ColorZilla or Grammarly inject attributes onto <html>/<body> before React hydrates.
     <html lang="en-IN" className={`${cormorant.variable} ${lato.variable}`} suppressHydrationWarning>
       <body suppressHydrationWarning>
+        <script dangerouslySetInnerHTML={{ __html: INTRO_GATE }} />
+        <IntroScreen tagline={site?.settings.company.tagline} />
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-gold focus:px-4 focus:py-2">Skip to content</a>
         <Header site={site} />
         <main id="main">{children}</main>

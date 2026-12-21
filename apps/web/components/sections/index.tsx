@@ -4,6 +4,8 @@ import type { Section } from "@/lib/types";
 import PackageCard from "@/components/PackageCard";
 import DestinationRail from "./DestinationRail";
 import EnquiryForm from "@/components/EnquiryForm";
+import HeroSearch from "./HeroSearch";
+import { getSite } from "@/lib/api";
 
 type P = Record<string, any>;
 
@@ -17,19 +19,54 @@ function Heading({ p, light = false, center = false }: { p: P; light?: boolean; 
   );
 }
 
-function Hero({ p }: { p: P }) {
+/** Split a headline into words/characters for the entrance animation (screen readers get the plain text). */
+function SplitTitle({ text }: { text: string }) {
+  let i = 0;
   return (
-    <section className="relative flex min-h-[100svh] items-end overflow-hidden bg-night pb-20 pt-40 text-ivory">
-      {p.image_url && <Image src={p.image_url} alt="" fill priority sizes="100vw" className="object-cover opacity-55" data-parallax />}
-      {p.video_url && <video className="absolute inset-0 h-full w-full object-cover opacity-55" src={p.video_url} autoPlay muted loop playsInline poster={p.image_url} />}
-      <div className="absolute inset-0 bg-[radial-gradient(70%_60%_at_30%_70%,rgba(0,14,37,.2),rgba(0,14,37,.85))]" />
-      <div className="wrap relative">
-        {p.eyebrow && <p className="eyebrow" data-reveal>{p.eyebrow}</p>}
-        <h1 className="mt-6 max-w-5xl text-[clamp(54px,9vw,128px)] leading-[.92] text-ivory" data-reveal data-delay=".1">{p.title}</h1>
-        {p.subtitle && <p className="mt-7 max-w-xl text-[19px] text-ivory/80" data-reveal data-delay=".2">{p.subtitle}</p>}
-        <div className="mt-10 flex flex-wrap gap-4" data-reveal data-delay=".3">
-          {p.primary_cta && <Link href={p.primary_cta.href} className="btn">{p.primary_cta.label}</Link>}
-          {p.secondary_cta && <Link href={p.secondary_cta.href} className="btn btn-ghost">{p.secondary_cta.label}</Link>}
+    <>
+      {text.split(/\s+/).map((w, wi) => (
+        <span key={wi}>
+          <span className="w" aria-hidden>{[...w].map((c, ci) => <span key={ci} className="c" style={{ ["--i" as any]: i++ }}>{c}</span>)}</span>
+          {" "}
+        </span>
+      ))}
+    </>
+  );
+}
+
+async function Hero({ p }: { p: P }) {
+  const site = await getSite();
+  const groups = (site?.navigation ?? []).map((r) => ({ name: r.name, destinations: r.destinations.map((d) => ({ slug: d.slug, name: d.name })) }));
+  const showGlobe = p.show_globe !== false;
+  return (
+    <section className="apx-hero relative flex min-h-[100svh] flex-col justify-end overflow-hidden pt-[110px] text-ivory max-lg:min-h-0 max-lg:pt-24">
+      <div className="hbg" aria-hidden>
+        {p.image_url && <Image src={p.image_url} alt="" fill priority sizes="100vw" className="object-cover object-[center_40%] opacity-60" data-parallax />}
+        {p.video_url && <video className="absolute inset-0 h-full w-full object-cover opacity-55" src={p.video_url} autoPlay muted loop playsInline poster={p.image_url} />}
+      </div>
+      <div className="wrap relative z-[1] flex w-full flex-1 flex-col">
+        <div className={`grid flex-1 items-center gap-[clamp(20px,3vw,40px)] ${showGlobe ? "lg:grid-cols-[1.15fr_.85fr]" : ""}`}>
+          <div>
+            {p.eyebrow && <p className="apx-kick hx" style={{ ["--d" as any]: 0 }}>{p.eyebrow}</p>}
+            <h1 className="apx-h1 mb-[26px] mt-5 text-[clamp(48px,7.2vw,118px)] font-normal leading-[.94] tracking-[-.02em] text-ivory" aria-label={p.title}>
+              <SplitTitle text={p.title ?? ""} />
+            </h1>
+            {p.subtitle && <p className="hx max-w-[31em] text-[clamp(17px,1.5vw,19px)] text-[#D5DBE6]" style={{ ["--d" as any]: 1 }}>{p.subtitle}</p>}
+            <div className="hx mt-8 flex flex-wrap gap-3" style={{ ["--d" as any]: 2 }}>
+              {p.primary_cta && <Link href={p.primary_cta.href} className="btn">{p.primary_cta.label} <span aria-hidden>→</span></Link>}
+              {p.secondary_cta && <Link href={p.secondary_cta.href} className="btn btn-ghost">{p.secondary_cta.label}</Link>}
+            </div>
+          </div>
+          {showGlobe && (
+            <div className="apx-globe max-lg:order-first max-lg:mx-auto max-lg:-mb-2 max-lg:w-[min(74vw,360px)]" aria-hidden>
+              <div className="ring" /><div className="ring r2" /><div className="orb"><i /></div>
+              <img src="/brand/globe.png" alt="" width={776} height={397} className="globe-img" />
+            </div>
+          )}
+        </div>
+        <div className="apx-hbar">
+          <div className="apx-cue hx" style={{ ["--d" as any]: 3 }}><i />Scroll to explore</div>
+          {p.show_search !== false && <div className="hx flex-[0_1_760px] max-lg:flex-none" style={{ ["--d" as any]: 4 }}><HeroSearch groups={groups} /></div>}
         </div>
       </div>
     </section>
@@ -162,7 +199,7 @@ export function Faq({ items, title = "Questions, answered" }: { items: { questio
   );
 }
 
-const REGISTRY: Record<string, (props: { p: P }) => React.ReactNode> = {
+const REGISTRY: Record<string, (props: { p: P }) => React.ReactNode | Promise<React.ReactNode>> = {
   hero: Hero, destination_rail: DestinationRail, signature_journeys: Signature, assurance: Assurance, spotlight: Spotlight,
   why_us: WhyUs, testimonials: Testimonials, cta: Cta, rich_text: RichText,
   faq: ({ p }) => <Faq items={p.items} title={p.title} />,

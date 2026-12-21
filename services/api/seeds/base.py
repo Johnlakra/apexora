@@ -148,12 +148,12 @@ POLICY_SETS = {
 
 HOME_SECTIONS = [
     ("hero", "Hero", {
-        "eyebrow": "Apexora Holidays",
-        "title": "Journeys, beautifully handled.",
-        "subtitle": "Premium holidays across Europe, Asia and India — Indian meals, expert tour managers and every detail looked after.",
-        "primary_cta": {"label": "Explore journeys", "href": "/destinations"},
-        "secondary_cta": {"label": "Plan my trip", "href": "/plan-my-trip"},
-        "image_url": "/img/hero-backdrop-1193.webp", "video_url": None,
+        "eyebrow": "Custom holidays, crafted for you",
+        "title": "Aspire to create memorable experiences.",
+        "subtitle": "Tailor-made journeys across Europe, Southeast Asia, Dubai and the best of India, planned end to end by specialists who know every stop.",
+        "primary_cta": {"label": "Plan my holiday", "href": "/plan-my-trip"},
+        "secondary_cta": {"label": "Explore destinations", "href": "/destinations"},
+        "image_url": "/img/hero-backdrop-1193.webp", "video_url": None, "show_globe": True, "show_search": True,
     }),
     ("destination_rail", "Where will you go next", {
         "eyebrow": "Destinations", "title": "Where will you go next?",
