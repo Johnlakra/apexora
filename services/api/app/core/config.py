@@ -27,6 +27,11 @@ class Settings(BaseSettings):
 
     MEDIA_ROOT: str = "storage"
     MEDIA_URL: str = "/media"
+    # Cloudinary (R24). When all three are set, uploads go to Cloudinary; otherwise local disk under MEDIA_ROOT.
+    CLOUDINARY_CLOUD_NAME: str = ""
+    CLOUDINARY_API_KEY: str = ""
+    CLOUDINARY_API_SECRET: str = ""
+    CLOUDINARY_FOLDER: str = "apexora"
 
     SMTP_HOST: str = "localhost"
     SMTP_PORT: int = 1025
@@ -61,6 +66,10 @@ class Settings(BaseSettings):
     @property
     def server_pdf(self) -> bool:
         return self.PDF_MODE == "server"
+
+    @property
+    def cloudinary_enabled(self) -> bool:
+        return bool(self.CLOUDINARY_CLOUD_NAME and self.CLOUDINARY_API_KEY and self.CLOUDINARY_API_SECRET)
 
     @property
     def is_prod(self) -> bool:

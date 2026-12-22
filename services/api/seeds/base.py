@@ -7,6 +7,8 @@ MODULES = [
     ("leads", "Leads & Enquiries", "CRM", True),
     ("quotes", "Quotes & Itineraries", "CRM", True),
     ("customers", "Customers", "CRM", True),
+    ("tasks", "Tasks & Reminders", "CRM", True),
+    ("suppliers", "Suppliers", "CRM", False),
     ("packages", "Packages", "Catalogue", False),
     ("destinations", "Destinations", "Catalogue", False),
     ("activities", "Activities", "Catalogue", False),
@@ -32,20 +34,24 @@ ROLES = {
         "packages": (ALL, "all"), "destinations": (ALL, "all"), "activities": (ALL, "all"), "hotels": (ALL, "all"),
         "policies": (ALL, "all"), "site_content": (ALL, "all"), "media": (ALL, "all"), "settings": ("v u", "all"),
         "users": ("l v", "all"), "roles": ("l v", "all"), "audit_log": ("l v", "all"),
+        "tasks": (ALL, "all"), "suppliers": (ALL, "all"),
     },
     "Sales Executive": {
         "_description": "Works assigned leads, builds quotes and sends itineraries.",
         "dashboard": ("v", "own"), "leads": ("l v c u", "own"), "quotes": ("l v c u", "own"),
         "customers": ("l v c u", "own"), "packages": ("l v", "all"), "destinations": ("l v", "all"),
         "activities": ("l v", "all"), "hotels": ("l v", "all"), "policies": ("v", "all"), "media": ("l v c", "all"),
+        "tasks": (CRUD, "own"), "suppliers": ("l v c u", "all"),
     },
     "Content Editor": {
         "_description": "Manages packages, destinations and website content.",
         "packages": ("l v c u p", "all"), "destinations": ("l v c u p", "all"), "activities": ("l v c u", "all"),
         "hotels": ("l v c u", "all"), "policies": ("l v u", "all"), "site_content": ("l v c u d p", "all"),
-        "media": (ALL, "all"),
+        "media": (ALL, "all"), "tasks": (CRUD, "own"),
     },
 }
+# Modules added after launch: seeded into existing roles that do not have a row for them yet (never overwrites).
+ADDED_MODULES = ("tasks", "suppliers")
 LETTERS = {"l": "list", "v": "view", "c": "create", "u": "update", "d": "delete", "x": "export", "p": "publish", "a": "assign"}
 
 REGIONS = [("international", "International", 1), ("domestic", "India", 2)]

@@ -71,6 +71,43 @@ def decode_access_token(token: str) -> dict:
     return payload
 
 
+# ---------- package preview tokens ----------
+# Signed with the same key as access tokens but carry a distinct `type` AND an `aud` claim:
+# decode_access_token() rejects them (wrong type; PyJWT also refuses an unexpected audience), and
+# decode_preview_token() rejects access tokens (wrong type, missing audience).
+PREVIEW_PURPOSE = "pkg_preview"
+PREVIEW_AUDIENCE = "apexora:pkg_preview"
+PREVIEW_TOKEN_MINUTES = 30
+
+
+def create_preview_token(package_id: int, *, minutes: int = PREVIEW_TOKEN_MINUTES) -> tuple[str, datetime]:
+    now = utcnow()
+    expires_at = now + timedelta(minutes=minutes)
+    payload = {
+        "pkg": package_id,
+        "type": PREVIEW_PURPOSE,
+        "aud": PREVIEW_AUDIENCE,
+        "iat": int(now.timestamp()),
+        "exp": int(expires_at.timestamp()),
+    }
+    return jwt.encode(payload, settings.SECRET_KEY, algorithm=ALGORITHM), expires_at.replace(microsecond=0)
+
+
+def decode_preview_token(token: str) -> int | None:
+    """Package id for a valid, unexpired preview token; None for anything else (caller answers 404)."""
+    try:
+        payload = jwt.decode(
+            token, settings.SECRET_KEY, algorithms=[ALGORITHM], audience=PREVIEW_AUDIENCE,
+            options={"require": ["exp", "aud", "pkg", "type"]},
+        )
+    except jwt.PyJWTError:
+        return None
+    pkg = payload.get("pkg")
+    if payload.get("type") != PREVIEW_PURPOSE or not isinstance(pkg, int) or isinstance(pkg, bool):
+        return None
+    return pkg
+
+
 # ---------- refresh tokens ----------
 def issue_refresh_token(
     db: Session, user: User, *, remember: bool, family_id: str | None = None,

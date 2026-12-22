@@ -34,6 +34,7 @@ class EnquiryIn(BaseModel):
     referrer_url: str | None = None
     landing_url: str | None = None
     website: str | None = None  # honeypot — must stay empty
+    client_ref: str | None = Field(default=None, max_length=100)  # idempotency key fallback when the header can't be set
 
     @field_validator("name", "city", "message")
     @classmethod
@@ -99,6 +100,7 @@ class LeadOut(ORM):
     utm_medium: str | None
     utm_campaign: str | None
     referrer_url: str | None
+    customer_type: str = "b2c"
     created_at: datetime
     updated_at: datetime
 
@@ -118,6 +120,7 @@ class LeadCreate(BaseModel):
     message: str | None = None
     assigned_to: int | None = None
     next_follow_up_at: datetime | None = None
+    customer_type: str = Field(default="b2c", pattern="^(b2c|b2b)$")
 
 
 class LeadUpdate(BaseModel):
@@ -131,6 +134,7 @@ class LeadUpdate(BaseModel):
     budget_band: str | None = None
     message: str | None = None
     next_follow_up_at: datetime | None = None
+    customer_type: str | None = Field(default=None, pattern="^(b2c|b2b)$")
 
 
 class StageIn(BaseModel):
@@ -175,6 +179,11 @@ class QuoteOut(ORM):
     open_count: int
     notes: str | None
     created_at: datetime
+    # R30 - present only when the caller has suppliers:view (omitted from the JSON otherwise)
+    cost_paise: int | None = None
+    margin_paise: int | None = None
+    cost_source: str | None = None  # manual | suppliers
+    selling_paise: int | None = None  # pre-tax selling price the margin is computed on
 
 
 class QuoteCreate(BaseModel):

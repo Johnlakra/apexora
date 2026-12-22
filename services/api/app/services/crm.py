@@ -29,8 +29,8 @@ def resolve_package(db: Session, sel: SelectionIn, *, published_only: bool) -> P
         q = q.where(Package.slug == sel.package_slug)
     else:
         raise HTTPException(422, "package_slug or package_id is required")
-    if published_only:
-        q = q.where(Package.status == "published")
+    if published_only:  # website callers: private custom trips (R32) are never reachable by slug/id
+        q = q.where(Package.status == "published", Package.visibility == "public")
     pkg = db.scalar(q)
     if pkg is None:
         raise HTTPException(404, "Package not found")

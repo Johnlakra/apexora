@@ -1,6 +1,6 @@
 import uuid as uuid_lib
-from datetime import date
-from sqlalchemy import BigInteger, Boolean, Date, Float, ForeignKey, Integer, SmallInteger, String, Text, UniqueConstraint
+from datetime import date, datetime
+from sqlalchemy import BigInteger, Boolean, Date, DateTime, Float, ForeignKey, Integer, SmallInteger, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import AuthorMixin, Base, IdMixin, TimestampMixin
@@ -17,6 +17,10 @@ class Media(IdMixin, TimestampMixin, AuthorMixin, Base):
     alt: Mapped[str | None] = mapped_column(String(300))
     credit: Mapped[str | None] = mapped_column(String(200))
     kind: Mapped[str] = mapped_column(String(20), default="image")  # image | pdf | video | file
+    tag: Mapped[str | None] = mapped_column(String(40), index=True)  # testimonial | package | trip-photo | ...
+    provider: Mapped[str] = mapped_column(String(20), default="local", server_default="local")  # local | cloudinary
+    original_name: Mapped[str | None] = mapped_column(String(255))
+    resource_type: Mapped[str | None] = mapped_column(String(10))  # Cloudinary resource_type (image | video | raw)
 
 
 class Region(IdMixin, Base):
@@ -133,6 +137,18 @@ class Package(IdMixin, TimestampMixin, AuthorMixin, Base):
     gallery: Mapped[list[str]] = mapped_column(ARRAY(String(800)), default=list)
     seo_title: Mapped[str | None] = mapped_column(String(200))
     seo_description: Mapped[str | None] = mapped_column(String(320))
+    # R26 seasonal offers: active while now is inside [offer_starts_at, offer_ends_at] (open-ended when NULL)
+    offer_label: Mapped[str | None] = mapped_column(String(80))
+    offer_starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    offer_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # R32: private = custom trip for one lead; never listed on the website, still usable in quotes by token
+    visibility: Mapped[str] = mapped_column(String(10), default="public", server_default="public", index=True)
+    # R29 one-page brochure (docs/brochure-spec.md)
+    brochure_mode: Mapped[str] = mapped_column(String(10), default="generated", server_default="generated")  # generated | uploaded
+    brochure_url: Mapped[str | None] = mapped_column(String(800))
+    brochure_tagline: Mapped[str | None] = mapped_column(String(40))
+    departure_cities: Mapped[list[str]] = mapped_column(ARRAY(String(80)), default=list, server_default="{}")
+    brochure_inclusions: Mapped[list[str]] = mapped_column(ARRAY(String(20)), default=list, server_default="{}")
 
     destination: Mapped[Destination] = relationship(lazy="joined")
     policy_set: Mapped[PolicySet | None] = relationship(lazy="selectin")

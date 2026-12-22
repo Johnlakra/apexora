@@ -45,6 +45,8 @@ class Lead(IdMixin, TimestampMixin, AuthorMixin, Base):
     last_contacted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ip: Mapped[str | None] = mapped_column(String(64))
+    customer_type: Mapped[str] = mapped_column(String(5), default="b2c", server_default="b2c")  # b2c | b2b
+    idempotency_key: Mapped[str | None] = mapped_column(String(100), unique=True)  # R25 website double-submit guard
 
     customer = relationship("Customer", lazy="joined")
     package = relationship("Package", lazy="joined")
@@ -81,3 +83,18 @@ class Quote(IdMixin, TimestampMixin, AuthorMixin, Base):
     first_opened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     open_count: Mapped[int] = mapped_column(Integer, default=0)
     notes: Mapped[str | None] = mapped_column(Text)
+    cost_override_paise: Mapped[int | None] = mapped_column(BigInteger)  # R30 manual "your cost"; NULL = sum of selected supplier quotes
+
+
+class Task(IdMixin, TimestampMixin, AuthorMixin, Base):
+    """R31 reminder: 'share the Bali package with Mrs Sharma at 6 pm'."""
+
+    __tablename__ = "task"
+    title: Mapped[str] = mapped_column(String(200))
+    notes: Mapped[str | None] = mapped_column(Text)
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    lead_id: Mapped[int | None] = mapped_column(ForeignKey("lead.id", ondelete="CASCADE"), index=True)
+    assigned_to: Mapped[int] = mapped_column(ForeignKey("app_user.id"), index=True)
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    lead = relationship("Lead", lazy="joined")
+    assignee = relationship("User", lazy="joined", foreign_keys=[assigned_to])

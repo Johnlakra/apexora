@@ -4,16 +4,19 @@ from sqlalchemy.orm import Session
 
 from app.api.crud import crud_router
 from app.core.audit import audit, snapshot
+from app.core.idempotency import Idempotency, idempotency_header
 from app.core.permissions import Principal, require
+from app.core.security import create_preview_token
 from app.db.session import get_db
 from app.models import Activity, Destination, Hotel, Package, PolicySet, PolicySetItem, PolicyTemplate
 from app.schemas.catalogue import (
-    ActivityIn, ActivityOut, DestinationIn, DestinationOut, HotelLibIn, HotelLibOut, PackageCard, PackageIn,
-    PackageOut, PolicySetIn, PolicySetOut, PolicyTemplateIn, PolicyTemplateOut,
+    ActivityIn, ActivityOut, DestinationIn, DestinationOut, HotelLibIn, HotelLibOut, PackageCard, PackageChoice, PackageIn,
+    PackageOut, PolicySetIn, PolicySetOut, PolicyTemplateIn, PolicyTemplateOut, PreviewTokenOut,
 )
 from app.schemas.common import Page
 from app.services.catalogue import (
-    destination_out, duplicate_package, ensure_region, get_package, package_card, package_full, save_package, unique_slug,
+    destination_out, duplicate_package, ensure_region, get_package, offer_active_clause, package_card, package_full,
+    save_package, unique_slug,
 )
 from app.services.notify import revalidate
 
@@ -84,8 +87,13 @@ def save_set(body: PolicySetIn, set_id: int | None = None, db: Session = Depends
 @router.get("/packages", response_model=Page[PackageCard], tags=["Packages"])
 def list_packages(db: Session = Depends(get_db), _: Principal = Depends(require("packages", "list")),
                   q: str | None = None, status: str | None = None, destination_id: int | None = None,
+                  visibility: str | None = Query(None, pattern="^(public|private)$"), offer: bool | None = None,
                   page: int = Query(1, ge=1), page_size: int = Query(50, le=200)):
     stmt = select(Package)
+    if visibility:
+        stmt = stmt.where(Package.visibility == visibility)
+    if offer:
+        stmt = stmt.where(offer_active_clause())
     if q:
         stmt = stmt.where(or_(Package.title.ilike(f"%{q}%"), Package.subtitle.ilike(f"%{q}%")))
     if status:
@@ -97,15 +105,49 @@ def list_packages(db: Session = Depends(get_db), _: Principal = Depends(require(
     return {"items": [package_card(r) for r in rows], "total": total, "page": page, "page_size": page_size}
 
 
+OPTIONS_LIMIT = 2000
+
+
+@router.get("/packages/options", response_model=list[PackageChoice], tags=["Packages"])
+def package_options(db: Session = Depends(get_db), _: Principal = Depends(require("packages", "list")),
+                    status: str | None = Query(None, pattern="^(draft|published|archived)$"),
+                    visibility: str | None = Query(None, pattern="^(public|private)$"),
+                    destination_id: int | None = None):
+    """Every package (up to 2000) as small rows, for dropdowns and the launch checklist. Columns only, no children."""
+    stmt = select(Package.id, Package.title, Package.slug, Package.nights, Package.status, Package.visibility,
+                  Package.destination_id)
+    if status:
+        stmt = stmt.where(Package.status == status)
+    if visibility:
+        stmt = stmt.where(Package.visibility == visibility)
+    if destination_id:
+        stmt = stmt.where(Package.destination_id == destination_id)
+    rows = db.execute(stmt.order_by(Package.title).limit(OPTIONS_LIMIT)).all()
+    return [r._asdict() for r in rows]
+
+
 @router.get("/packages/{package_id}", response_model=PackageOut, tags=["Packages"])
 def read_package(package_id: int, db: Session = Depends(get_db), _: Principal = Depends(require("packages", "view"))):
     return package_full(get_package(db, package_id))
 
 
+@router.get("/packages/{package_id}/preview-token", response_model=PreviewTokenOut, tags=["Packages"])
+def preview_token(package_id: int, db: Session = Depends(get_db), _: Principal = Depends(require("packages", "view"))):
+    """30-min token for GET /public/packages/preview/{token} (drafts + private trips; web /brochure preview)."""
+    pkg = get_package(db, package_id)
+    token, expires_at = create_preview_token(pkg.id)
+    return PreviewTokenOut(token=token, expires_at=expires_at, slug=pkg.slug)
+
+
 @router.post("/packages", response_model=PackageOut, status_code=201, tags=["Packages"])
-def create_package(body: PackageIn, db: Session = Depends(get_db), p: Principal = Depends(require("packages", "create"))):
+def create_package(body: PackageIn, db: Session = Depends(get_db), p: Principal = Depends(require("packages", "create")),
+                   idempotency_key: str | None = Depends(idempotency_header)):
+    idem = Idempotency(db, scope="packages", key=idempotency_key, user_id=p.id)
+    if (prior := idem.begin()) is not None:
+        return package_full(get_package(db, prior.entity_id))
     pkg = save_package(db, body, pkg=None, user_id=p.id)
     audit(db, actor_id=p.id, module="packages", entity="package", entity_id=pkg.id, action="create", after=snapshot(pkg), ip=p.ip)
+    idem.finish(entity_id=pkg.id)
     db.commit()
     return package_full(pkg)
 
@@ -119,8 +161,9 @@ def update_package(package_id: int, body: PackageIn, bg: BackgroundTasks, db: Se
     pkg = save_package(db, body, pkg=pkg, user_id=p.id)
     audit(db, actor_id=p.id, module="packages", entity="package", entity_id=pkg.id, action="update", before=before, after=snapshot(pkg), ip=p.ip)
     db.commit()
-    if pkg.status == "published":
-        bg.add_task(revalidate, ["packages", f"package:{pkg.slug}", f"package:{old_slug}", "home", "destinations"])
+    if pkg.status == "published" or before.get("status") == "published":
+        bg.add_task(revalidate, ["packages", f"package:{pkg.slug}", f"package:{old_slug}", "home", "page:home", "pages",
+                                 "destinations", "departures", "offers"])
     return package_full(pkg)
 
 
@@ -140,15 +183,20 @@ def set_status(package_id: int, status: str, bg: BackgroundTasks, db: Session = 
     audit(db, actor_id=p.id, module="packages", entity="package", entity_id=pkg.id, action=f"status:{status}",
           before={"status": before}, after={"status": status}, ip=p.ip)
     db.commit()
-    bg.add_task(revalidate, ["packages", f"package:{pkg.slug}", "home", "destinations"])
+    bg.add_task(revalidate, ["packages", f"package:{pkg.slug}", "home", "page:home", "pages", "destinations", "departures", "offers"])
     return package_full(pkg)
 
 
 @router.post("/packages/{package_id}/duplicate", response_model=PackageOut, status_code=201, tags=["Packages"])
-def duplicate(package_id: int, db: Session = Depends(get_db), p: Principal = Depends(require("packages", "create"))):
+def duplicate(package_id: int, db: Session = Depends(get_db), p: Principal = Depends(require("packages", "create")),
+              idempotency_key: str | None = Depends(idempotency_header)):
+    idem = Idempotency(db, scope=f"package_duplicate:{package_id}", key=idempotency_key, user_id=p.id)
+    if (prior := idem.begin()) is not None:
+        return package_full(get_package(db, prior.entity_id))
     copy = duplicate_package(db, get_package(db, package_id), p.id)
     audit(db, actor_id=p.id, module="packages", entity="package", entity_id=copy.id, action="duplicate",
           after={"from": package_id}, ip=p.ip)
+    idem.finish(entity_id=copy.id)
     db.commit()
     return package_full(copy)
 

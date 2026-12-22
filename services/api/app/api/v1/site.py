@@ -1,30 +1,32 @@
-import uuid
-from pathlib import Path
-
-from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.crud import crud_router
 from app.core.audit import audit, snapshot
-from app.core.config import settings
 from app.core.permissions import Principal, require
 from app.db.session import get_db
-from app.models import AuditLog, Banner, Customer, Faq, Lead, Media, Package, Page, PageSection, Quote, Testimonial
+from app.models import AuditLog, Banner, Customer, Faq, Lead, Package, Page, PageSection, Quote, Testimonial
 from app.models.content import SECTION_TYPES
 from app.schemas.common import Page as PageOf
 from app.schemas.content import (
-    BannerIn, BannerOut, FaqIn, FaqOut, PageIn, PageOut, SectionsReplace, SettingIn, TestimonialIn, TestimonialOut,
+    BannerIn, BannerOut, FaqIn, FaqOut, PageIn, PageOut, SectionsReplace, SettingIn, SiteHealth, TestimonialIn,
+    TestimonialOut,
 )
 from app.services.notify import revalidate
 from app.services.settings_store import DEFAULTS, get_setting, set_setting
+from app.services.site_health import site_health
+from app.services.tasks import task_counts
+from app.services.testimonials import REVALIDATE_TAGS, prepare_testimonial, testimonial_out
 
 router = APIRouter()
 
 router.include_router(crud_router(prefix="/banners", tag="Banners", model=Banner, in_schema=BannerIn, out_schema=BannerOut,
                                   module="site_content", search=("title",), revalidate_tags=["site"]))
 router.include_router(crud_router(prefix="/testimonials", tag="Testimonials", model=Testimonial, in_schema=TestimonialIn,
-                                  out_schema=TestimonialOut, module="site_content", order_by="sort_order", revalidate_tags=["home", "site"]))
+                                  out_schema=TestimonialOut, module="site_content", order_by="sort_order",
+                                  search=("name", "trip", "city"), filters=("package_id", "destination_id", "is_published"),
+                                  to_out=testimonial_out, prepare=prepare_testimonial, revalidate_tags=REVALIDATE_TAGS))
 router.include_router(crud_router(prefix="/faqs", tag="FAQs", model=Faq, in_schema=FaqIn, out_schema=FaqOut, module="site_content",
                                   search=("question",), order_by="sort_order", filters=("scope",), revalidate_tags=["site", "packages"]))
 
@@ -102,59 +104,21 @@ def replace_sections(page_id: int, body: SectionsReplace, bg: BackgroundTasks, d
     db.commit()
     db.refresh(page)
     if page.is_published:
-        bg.add_task(revalidate, [f"page:{page.slug}", "home" if page.slug == "home" else f"page:{page.slug}"])
+        bg.add_task(revalidate, ["pages", f"page:{page.slug}"] + (["home"] if page.slug == "home" else []))
     return page
+
+
+@router.get("/site/health", response_model=SiteHealth, tags=["Website"])
+def website_health(db: Session = Depends(get_db), _: Principal = Depends(require("site_content", "list"))):
+    """Things the ERP should warn about: hidden/missing homepage sections, uploads on a disk that is wiped on
+    restart, and whether the last website refresh (revalidation webhook) actually succeeded."""
+    return site_health(db)
 
 
 @router.post("/site/publish", tags=["Website"])
 def publish_all(bg: BackgroundTasks, p: Principal = Depends(require("site_content", "publish"))):
     bg.add_task(revalidate, ["site", "home", "packages", "destinations", "pages"])
     return {"detail": "Website refresh requested. Changes appear within a minute."}
-
-
-# ---------- media ----------
-ALLOWED = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/avif": ".avif", "image/svg+xml": ".svg",
-           "application/pdf": ".pdf", "video/mp4": ".mp4"}
-
-
-@router.post("/media", tags=["Media"], status_code=201)
-async def upload(file: UploadFile = File(...), alt: str | None = None, db: Session = Depends(get_db),
-                 p: Principal = Depends(require("media", "create"))):
-    ext = ALLOWED.get(file.content_type or "")
-    if not ext:
-        raise HTTPException(415, "Upload JPG, PNG, WebP, AVIF, SVG, PDF or MP4")
-    data = await file.read()
-    if len(data) > 20 * 1024 * 1024:
-        raise HTTPException(413, "File is larger than 20 MB")
-    key = f"uploads/{uuid.uuid4().hex}{ext}"
-    path = Path(settings.MEDIA_ROOT) / key
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data)
-    width = height = None
-    if file.content_type.startswith("image/") and ext != ".svg":
-        try:
-            from PIL import Image
-            with Image.open(path) as im:
-                width, height = im.size
-        except Exception:  # noqa: BLE001
-            pass
-    m = Media(url=f"{settings.API_PUBLIC_URL}{settings.MEDIA_URL}/{key}", storage_key=key, mime=file.content_type,
-              width=width, height=height, size_bytes=len(data), alt=alt,
-              kind="image" if file.content_type.startswith("image/") else ("pdf" if ext == ".pdf" else "video"), created_by=p.id)
-    db.add(m)
-    db.flush()
-    audit(db, actor_id=p.id, module="media", entity="media", entity_id=m.id, action="upload", after={"url": m.url}, ip=p.ip)
-    db.commit()
-    return {"id": m.id, "url": m.url, "width": width, "height": height, "mime": m.mime, "alt": m.alt}
-
-
-@router.get("/media", tags=["Media"])
-def list_media(db: Session = Depends(get_db), _: Principal = Depends(require("media", "list")),
-               page: int = Query(1, ge=1), page_size: int = Query(48, le=200)):
-    total = db.scalar(select(func.count(Media.id)))
-    rows = db.scalars(select(Media).order_by(Media.created_at.desc()).offset((page - 1) * page_size).limit(page_size)).all()
-    return {"items": [{"id": m.id, "url": m.url, "width": m.width, "height": m.height, "mime": m.mime, "alt": m.alt,
-                       "created_at": m.created_at} for m in rows], "total": total, "page": page, "page_size": page_size}
 
 
 # ---------- audit ----------
@@ -212,5 +176,13 @@ def dashboard(db: Session = Depends(get_db), p: Principal = Depends(require("das
         "top_packages": [{"title": r[0], "leads": r[1]} for r in top],
         "quotes_sent_week": db.scalar(select(func.count(Quote.id)).where(Quote.status == "sent", Quote.updated_at >= today - timedelta(days=7))) if scope_all else None,
         "customers": db.scalar(select(func.count(Customer.id))) if scope_all else None,
-        "published_packages": db.scalar(select(func.count(Package.id)).where(Package.status == "published")),
+        "published_packages": db.scalar(select(func.count(Package.id)).where(Package.status == "published", Package.visibility == "public")),
+        **_task_counts(db, p),
     }
+
+
+def _task_counts(db: Session, p: Principal) -> dict:
+    if not p.perms.can("tasks", "list"):
+        return {"tasks_today": None, "tasks_overdue": None}
+    counts = task_counts(db, p.perms.scope("tasks"), p.id)
+    return {"tasks_today": counts["today"], "tasks_overdue": counts["overdue"]}

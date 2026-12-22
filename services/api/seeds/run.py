@@ -32,10 +32,12 @@ def seed_platform(db) -> None:
         role.description = spec.get("_description")
         role.is_superuser = bool(spec.get("_superuser"))
         db.flush()
-        if role.permissions:  # keep customisations made in the ERP
-            continue
+        existing = {rp.module_id for rp in role.permissions}
+        customised = bool(existing)  # keep customisations made in the ERP; only add rows for new modules
         for mkey, val in spec.items():
             if mkey.startswith("_"):
+                continue
+            if customised and (mkey not in base.ADDED_MODULES or modules[mkey].id in existing):
                 continue
             letters, scope = val
             acts = {base.LETTERS[x] for x in letters.split()}

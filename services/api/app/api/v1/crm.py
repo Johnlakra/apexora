@@ -3,11 +3,14 @@ import io
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import StreamingResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.audit import audit, snapshot
+from app.core.csv_safe import safe_row
+from app.core.idempotency import Idempotency, idempotency_header
 from app.core.config import settings
 from app.core.permissions import Principal, require
 from app.db.session import get_db
@@ -25,6 +28,15 @@ from app.services.crm import (
     print_url, resolve_package, scoped_lead_query, share_url, whatsapp_url,
 )
 from app.services.notify import send_email
+from app.services.suppliers import cost_fields
+
+
+def _quote_out(db: Session, q: Quote, p: Principal) -> dict:
+    """QuoteOut dict; cost/margin keys are added only for users who may see supplier costs."""
+    out = QuoteOut.model_validate(q).model_dump(exclude={"cost_paise", "margin_paise", "cost_source", "selling_paise"})
+    if p.perms.can("suppliers", "view"):
+        out |= cost_fields(db, q)
+    return out
 
 router = APIRouter()
 
@@ -87,10 +99,10 @@ def export_leads(db: Session = Depends(get_db), p: Principal = Depends(require("
     w.writerow(["Code", "Created", "Stage", "Source", "Customer", "Phone", "Email", "City", "Package", "Travel month",
                 "Adults", "Children", "Budget", "Assigned to", "Next follow-up", "UTM source", "UTM campaign"])
     for l in rows:
-        w.writerow([l.code, l.created_at.isoformat(), l.stage, l.source, l.customer.name, l.customer.phone, l.customer.email,
+        w.writerow(safe_row([l.code, l.created_at.isoformat(), l.stage, l.source, l.customer.name, l.customer.phone, l.customer.email,
                     l.customer.city, l.package.title if l.package else "", l.travel_month, l.adults, l.children, l.budget_band,
                     l.assignee.name if l.assignee else "", l.next_follow_up_at.isoformat() if l.next_follow_up_at else "",
-                    l.utm_source, l.utm_campaign])
+                    l.utm_source, l.utm_campaign]))
     audit(db, actor_id=p.id, module="leads", entity="lead", entity_id=None, action="export", after={"rows": len(rows)}, ip=p.ip)
     db.commit()
     return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv",
@@ -103,7 +115,11 @@ def get_lead(lead_id: int, db: Session = Depends(get_db), p: Principal = Depends
 
 
 @router.post("/leads", response_model=LeadOut, status_code=201, tags=["Leads"])
-def create_lead(body: LeadCreate, db: Session = Depends(get_db), p: Principal = Depends(require("leads", "create"))):
+def create_lead(body: LeadCreate, db: Session = Depends(get_db), p: Principal = Depends(require("leads", "create")),
+                idempotency_key: str | None = Depends(idempotency_header)):
+    idem = Idempotency(db, scope="leads", key=idempotency_key, user_id=p.id)
+    if (prior := idem.begin()) is not None:
+        return lead_out(get_lead_scoped(db, prior.entity_id, "all", p.id))
     if body.customer_id:
         cust = db.get(Customer, body.customer_id)
         if cust is None:
@@ -123,6 +139,7 @@ def create_lead(body: LeadCreate, db: Session = Depends(get_db), p: Principal = 
     db.flush()
     log_activity(db, lead, "created", f"Lead created manually ({lead.source})", user_id=p.id)
     audit(db, actor_id=p.id, module="leads", entity="lead", entity_id=lead.id, action="create", after=snapshot(lead), ip=p.ip)
+    idem.finish(entity_id=lead.id)
     db.commit()
     db.refresh(lead)
     return lead_out(lead)
@@ -133,6 +150,8 @@ def update_lead(lead_id: int, body: LeadUpdate, db: Session = Depends(get_db), p
     lead = get_lead_scoped(db, lead_id, p.scope, p.id)
     before = snapshot(lead)
     for k, v in body.model_dump(exclude_unset=True).items():
+        if k == "customer_type" and v is None:
+            continue
         setattr(lead, k, v)
     lead.updated_by = p.id
     audit(db, actor_id=p.id, module="leads", entity="lead", entity_id=lead.id, action="update", before=before, after=snapshot(lead), ip=p.ip)
@@ -192,24 +211,34 @@ def add_activity(lead_id: int, body: ActivityIn, db: Session = Depends(get_db), 
 
 
 # ---------- quotes ----------
-@router.get("/leads/{lead_id}/quotes", response_model=list[QuoteOut], tags=["Quotes"])
+@router.get("/leads/{lead_id}/quotes", response_model=list[QuoteOut], response_model_exclude_unset=True, tags=["Quotes"])
 def lead_quotes(lead_id: int, db: Session = Depends(get_db), p: Principal = Depends(require("quotes", "list"))):
     lead = get_lead_scoped(db, lead_id, p.perms.scope("leads"), p.id)
-    return db.scalars(select(Quote).where(Quote.lead_id == lead.id).order_by(Quote.version.desc())).all()
+    return [_quote_out(db, q, p) for q in db.scalars(select(Quote).where(Quote.lead_id == lead.id).order_by(Quote.version.desc()))]
 
 
-@router.post("/leads/{lead_id}/quotes", response_model=QuoteCreated, status_code=201, tags=["Quotes"])
-def new_quote(lead_id: int, body: QuoteCreate, db: Session = Depends(get_db), p: Principal = Depends(require("quotes", "create"))):
+@router.post("/leads/{lead_id}/quotes", response_model=QuoteCreated, response_model_exclude_unset=True, status_code=201, tags=["Quotes"])
+def new_quote(lead_id: int, body: QuoteCreate, db: Session = Depends(get_db), p: Principal = Depends(require("quotes", "create")),
+              idempotency_key: str | None = Depends(idempotency_header)):
+    """With Idempotency-Key, a repeat returns the first quote including its share token (kept 24 h in the
+    idempotency record, because tokens are otherwise stored only as hashes)."""
     lead = get_lead_scoped(db, lead_id, p.perms.scope("leads"), p.id)
+    idem = Idempotency(db, scope=f"quote:{lead.id}", key=idempotency_key, user_id=p.id)
+    if (prior := idem.begin()) is not None:
+        return prior.response
     pkg = resolve_package(db, body.selection, published_only=False)
     q, token = create_quote(db, lead, pkg, body.selection, user_id=p.id, notes=body.notes,
                             adjustment=body.adjustment_paise, adjustment_label=body.adjustment_label, valid_days=body.valid_days)
     lead.package_id = lead.package_id or pkg.id
     log_activity(db, lead, "quote_created", f"Quote {q.number} created", user_id=p.id, meta={"quote_id": q.id, "total_paise": q.total_paise})
     audit(db, actor_id=p.id, module="quotes", entity="quote", entity_id=q.id, action="create", after={"number": q.number}, ip=p.ip)
-    db.commit()
+    db.flush()
     db.refresh(q)
-    return QuoteOut.model_validate(q).model_dump() | {"share_token": token, "share_url": share_url(token)}
+    out = _quote_out(db, q, p) | {"share_token": token, "share_url": share_url(token)}
+    if idem.enabled:
+        idem.finish(entity_id=q.id, response=jsonable_encoder(out))
+    db.commit()
+    return out
 
 
 @router.get("/quotes/{quote_id}", tags=["Quotes"])
@@ -218,7 +247,7 @@ def get_quote(quote_id: int, db: Session = Depends(get_db), p: Principal = Depen
     if q is None:
         raise HTTPException(404, "Quote not found")
     get_lead_scoped(db, q.lead_id, p.perms.scope("leads"), p.id)
-    return QuoteOut.model_validate(q).model_dump() | {"snapshot": q.snapshot}
+    return _quote_out(db, q, p) | {"snapshot": q.snapshot}
 
 
 @router.post("/quotes/{quote_id}/share-link", tags=["Quotes"])
