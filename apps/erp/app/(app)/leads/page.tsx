@@ -10,7 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { fmtDate } from "@/lib/utils";
 import Guard from "@/components/Guard";
 import NewLeadDialog from "@/components/crm/NewLeadDialog";
-import { Badge, Button, ErrorBox, Input, PageHeader, Pager, Select, Spinner, Table, Td, Th, Empty } from "@/components/ui";
+import { Badge, Button, ErrorBox, Input, PageHeader, Pager, Select, SkeletonRows, Table, Td, Th, Empty } from "@/components/ui";
 
 function Leads() {
   const sp = useSearchParams();
@@ -18,6 +18,7 @@ function Leads() {
   const { ability } = useAuth();
   const [q, setQ] = useState(sp.get("q") ?? "");
   const [newOpen, setNewOpen] = useState(false);
+  const [prefill, setPrefill] = useState<{ name?: string; phone?: string } | undefined>();
   const f = { q: sp.get("q") ?? "", stage: sp.getAll("stage"), source: sp.get("source") ?? "", follow_up: sp.get("follow_up") ?? "",
     unassigned: sp.get("unassigned") ?? "", page: Number(sp.get("page") ?? 1) };
   const set = (patch: Record<string, string | string[] | number | null>) => {
@@ -65,8 +66,27 @@ function Leads() {
         {ability.scope("leads") === "all" && <button onClick={() => set({ unassigned: f.unassigned ? null : "1" })}
           className={`rounded-full px-3 py-1 text-[12px] font-bold ${f.unassigned ? "bg-gold text-night" : "bg-white ring-1 ring-line"}`}>Unassigned</button>}
       </div>
-      {isLoading ? <Spinner /> : error ? <ErrorBox error={error} /> : !data.items.length ? <Empty title="No leads match">Try clearing filters.</Empty> : (
+      {isLoading ? <SkeletonRows /> : error ? <ErrorBox error={error} /> : !data.items.length ? (
+        <Empty title={f.q ? `No lead found for “${f.q}”` : "No leads match"}>
+          {f.q && ability.can("create", "leads") ? <>
+            <p>Is this a new enquiry?</p>
+            <Button className="mt-3" onClick={() => { const digits = f.q.replace(/[\s+()-]/g, ""); setPrefill(/^\d{6,}$/.test(digits) ? { phone: f.q } : { name: f.q }); setNewOpen(true); }}>
+              <Plus className="h-4 w-4" />Create lead for “{f.q}”</Button>
+          </> : "Try clearing filters."}
+        </Empty>
+      ) : (
         <>
+          <ul className="space-y-2 sm:hidden">{data.items.map((l: any) => {
+            const overdue = l.next_follow_up_at && new Date(l.next_follow_up_at) < new Date() && !["won", "lost"].includes(l.stage);
+            return (
+              <li key={l.id}><Link href={`/leads/${l.id}`} className="block rounded-[14px] border border-line bg-white p-3 active:bg-sand/50">
+                <div className="flex items-start justify-between gap-2"><p className="font-bold text-navy">{l.customer.name}</p><Badge tone={l.stage}>{STAGE_LABELS[l.stage]}</Badge></div>
+                <p className="text-[13px] text-muted">{l.customer.phone} · {l.package_title ?? l.destination_name ?? "No package yet"}</p>
+                <p className={`mt-1 text-[12px] ${overdue ? "font-bold text-red-700" : "text-muted"}`}>{l.next_follow_up_at ? `Follow up ${fmtDate(l.next_follow_up_at, true)}` : `Received ${fmtDate(l.created_at, true)}`}</p>
+              </Link></li>
+            );
+          })}</ul>
+          <div className="hidden sm:block">
           <Table>
             <thead><tr><Th>Lead</Th><Th>Customer</Th><Th>Interest</Th><Th>Stage</Th><Th>Source</Th><Th>Assigned</Th><Th>Follow-up</Th><Th>Received</Th></tr></thead>
             <tbody>{data.items.map((l: any) => {
@@ -85,10 +105,11 @@ function Leads() {
               );
             })}</tbody>
           </Table>
+          </div>
           <Pager page={data.page} pageSize={data.page_size} total={data.total} onPage={(p) => set({ page: p })} />
         </>
       )}
-      <NewLeadDialog open={newOpen} onClose={() => setNewOpen(false)} />
+      <NewLeadDialog open={newOpen} initial={prefill} onClose={() => { setNewOpen(false); setPrefill(undefined); }} />
     </>
   );
 }

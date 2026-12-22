@@ -5,7 +5,7 @@ const KINDS = ["company_intro", "payment", "hold", "cancellation", "terms", "wha
 export default function Page() {
   return (
     <>
-      <ResourcePage title="Policies & T&C" subtitle="The fixed parts of every itinerary PDF — edit once, used everywhere. Group them into policy sets and pick a set per package."
+      <ResourcePage title="Policies & T&C" singular="Policy" subtitle="The fixed parts of every itinerary PDF — edit once, used everywhere. Group them into policy sets and pick a set per package."
         endpoint="/v1/policy-templates" module="policies" filter={{ key: "kind", options: KINDS }}
         columns={[{ key: "name", label: "Key" }, { key: "kind", label: "Kind" }, { key: "title", label: "Title" }]}
         fields={[{ key: "name", label: "Internal key", required: true }, { key: "kind", label: "Kind", type: "select", options: KINDS, required: true, default: "terms" },

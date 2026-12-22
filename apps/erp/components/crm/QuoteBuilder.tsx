@@ -1,15 +1,16 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { formatINR, rupeesToPaise } from "@apexora/shared";
 import { api } from "@/lib/api";
+import { useSubmitLock } from "@/lib/useSubmitLock";
+import { usePackageOptions } from "@/lib/packageOptions";
 import { Button, Checkbox, Dialog, Field, Input, Select, Spinner, Textarea } from "@/components/ui";
 
 /** Staff quote editor: start from the lead's package/selection, change class, travellers, options, add an adjustment, save as a new version. */
-export default function QuoteBuilder({ lead, onClose, onCreated }: { lead: any; onClose: () => void; onCreated: (q: any) => void }) {
-  const pkgs = useQuery({ queryKey: ["pkg-options"], queryFn: () => api("/v1/packages?page_size=200") });
-  const [pkgId, setPkgId] = useState<number | null>(lead.package_id);
+export default function QuoteBuilder({ lead, onClose, onCreated, defaultPackageId }: { lead: any; onClose: () => void; onCreated: (q: any) => void; /** e.g. the custom trip just built for this lead */ defaultPackageId?: number | null }) {
+  const pkgs = usePackageOptions();
+  const [pkgId, setPkgId] = useState<number | null>(defaultPackageId ?? lead.package_id);
   const pkg = useQuery({ queryKey: ["package", pkgId], queryFn: () => api(`/v1/packages/${pkgId}`), enabled: !!pkgId });
   const [hotelClass, setHotelClass] = useState(4);
   const [adults, setAdults] = useState(lead.adults || 2);
@@ -20,7 +21,7 @@ export default function QuoteBuilder({ lead, onClose, onCreated }: { lead: any; 
   const [notes, setNotes] = useState("");
   const [valid, setValid] = useState(7);
   const [preview, setPreview] = useState<any>(null);
-  const [busy, setBusy] = useState(false);
+  const lock = useSubmitLock();
 
   useEffect(() => {
     if (!pkg.data) return;
@@ -36,8 +37,9 @@ export default function QuoteBuilder({ lead, onClose, onCreated }: { lead: any; 
   }), [pkgId, hotelClass, adults, singles, opts, ages]);
 
   useEffect(() => {
-    if (!pkg.data || opts === null || pkg.data.status !== "published") { setPreview(null); return; }
-    const t = setTimeout(() => api("/public/price-quote", { method: "POST", json: { ...selection, package_slug: pkg.data.slug, package_id: undefined } })
+    // staff preview: same breakdown as the public engine, but also for draft and private (custom trip) packages
+    if (!pkg.data || opts === null) { setPreview(null); return; }
+    const t = setTimeout(() => api("/v1/quotes/preview", { method: "POST", json: selection })
       .then(setPreview).catch((e) => setPreview({ error: e.message })), 300);
     return () => clearTimeout(t);
   }, [selection, pkg.data, opts]);
@@ -52,22 +54,20 @@ export default function QuoteBuilder({ lead, onClose, onCreated }: { lead: any; 
   }
 
   async function save() {
-    setBusy(true);
-    try {
-      const q = await api(`/v1/leads/${lead.id}/quotes`, { method: "POST", json: {
-        selection, notes: notes || null, valid_days: valid,
-        adjustment_paise: adj.amount ? rupeesToPaise(Number(adj.amount)) : 0, adjustment_label: adj.label || null } });
-      toast.success(`Quote ${q.number} saved — ${formatINR(q.total_paise)}`); onCreated(q); onClose();
-    } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
+    const q = await lock.run((key) => api(`/v1/leads/${lead.id}/quotes`, { method: "POST", idempotencyKey: key, json: {
+      selection, notes: notes || null, valid_days: valid,
+      adjustment_paise: adj.amount ? rupeesToPaise(Number(adj.amount)) : 0, adjustment_label: adj.label || null } }),
+      { success: (r: any) => `Quote ${r.number} saved — ${formatINR(r.total_paise)}`, keepLocked: true });
+    if (q) { onCreated(q); onClose(); }
   }
 
   const adjPaise = adj.amount ? rupeesToPaise(Number(adj.amount)) : 0;
   return (
-    <Dialog open onClose={onClose} title={`New quote for ${lead.customer.name}`} wide>
+    <Dialog open onClose={() => !lock.pending && onClose()} title={`New quote for ${lead.customer.name}`} wide>
       <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
         <div className="space-y-4">
           <Field label="Package"><Select value={pkgId ?? ""} onChange={(e) => { setPkgId(e.target.value ? Number(e.target.value) : null); setOpts(null); }}>
-            <option value="">Choose a package</option>{pkgs.data?.items.map((p: any) => <option key={p.id} value={p.id}>{p.title} ({p.nights}N){p.status !== "published" ? ` · ${p.status}` : ""}</option>)}</Select></Field>
+            <option value="">Choose a package</option>{pkgs.data?.filter((p) => p.status !== "archived" || p.id === pkgId).map((p) => <option key={p.id} value={p.id}>{p.title} ({p.nights}N){p.visibility === "private" ? " · custom trip" : p.status !== "published" ? ` · ${p.status}` : ""}</option>)}</Select></Field>
           {pkg.isLoading && <Spinner />}
           {pkg.data && (
             <>
@@ -104,9 +104,9 @@ export default function QuoteBuilder({ lead, onClose, onCreated }: { lead: any; 
               <p className="mt-4 font-serif text-[34px] text-gold2">{formatINR(preview.total_paise + adjPaise)}</p>
               <p className="text-[11px] text-[#B9C2D3]">Final figure is recalculated by the server when saved.</p>
             </>
-          ) : pkg.data && pkg.data.status !== "published" ? <p className="mt-3 text-[13px] text-[#B9C2D3]">Live preview works for published packages; the price is calculated when you save.</p>
+          ) : pkg.data ? <p className="mt-3 text-[13px] text-[#B9C2D3]">Working out the price…</p>
             : <p className="mt-3 text-[13px] text-[#B9C2D3]">Choose a package.</p>}
-          <Button variant="gold" className="mt-5 w-full" disabled={!pkgId} loading={busy} onClick={save}>Save quote</Button>
+          <Button variant="gold" className="mt-5 w-full" disabled={!pkgId} loading={lock.pending} onClick={save}>{lock.pending ? "Saving…" : "Save quote"}</Button>
         </aside>
       </div>
     </Dialog>

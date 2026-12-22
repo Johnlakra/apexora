@@ -3,7 +3,13 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { useAuth } from "@/lib/auth";
-import { Button, Checkbox, Field, Input } from "@/components/ui";
+import { Button, Checkbox, Field, Input, SLOW_MS, WAKING_TEXT } from "@/components/ui";
+
+function SlowNote() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setSlow(true), SLOW_MS); return () => clearTimeout(t); }, []);
+  return slow ? <p role="status" className="text-center text-[13px] text-muted">{WAKING_TEXT}</p> : null;
+}
 
 function LoginForm() {
   const { login, session, loading } = useAuth();
@@ -37,6 +43,7 @@ function LoginForm() {
           <Checkbox label="Keep me signed in for 30 days" checked={remember} onChange={setRemember} />
           {err && <p role="alert" className="rounded-[10px] bg-red-50 p-3 text-[13px] text-red-700">{err}</p>}
           <Button className="w-full" loading={busy}>Sign in</Button>
+          {busy && <SlowNote />}
         </form>
       </div>
     </div>

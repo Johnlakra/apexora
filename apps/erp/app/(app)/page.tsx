@@ -4,14 +4,28 @@ import { useQuery } from "@tanstack/react-query";
 import { SOURCE_LABELS, STAGE_LABELS } from "@apexora/shared";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { Card, ErrorBox, PageHeader, Spinner } from "@/components/ui";
+import { Card, ErrorBox, PageHeader, SkeletonRows } from "@/components/ui";
+import { TodayCard } from "@/components/tasks/TodayCard";
+import { LaunchChecklist } from "@/components/dashboard/LaunchChecklist";
 
 export default function Dashboard() {
   const { session, ability } = useAuth();
   const { data, error, isLoading } = useQuery({ queryKey: ["dashboard"], queryFn: () => api("/v1/dashboard/summary"), enabled: ability.can("view", "dashboard") });
-  if (!ability.can("view", "dashboard")) return <PageHeader title={`Welcome, ${session?.user.name.split(" ")[0]}`} subtitle="Use the menu to get started." />;
-  if (isLoading) return <Spinner />;
-  if (error) return <ErrorBox error={error} />;
+  if (!ability.can("view", "dashboard")) return (
+    <>
+      <PageHeader title={`Welcome, ${session?.user.name.split(" ")[0]}`} subtitle="Use the menu to get started." />
+      <div className="grid gap-4 xl:grid-cols-2"><TodayCard /><LaunchChecklist /></div>
+    </>
+  );
+  const hello = `Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${session?.user.name.split(" ")[0]}`;
+  // Today's reminders matter most on a call — show them first, without waiting for the stats
+  if (isLoading || error) return (
+    <>
+      <PageHeader title={hello} />
+      <TodayCard className="mb-4" />
+      {error ? <ErrorBox error={error} /> : <SkeletonRows rows={4} />}
+    </>
+  );
   const max = Math.max(1, ...data.daily.map((d: any) => d.count));
   const kpis = [
     ["New today", data.new_today, "/leads"], ["New this week", data.new_week, "/leads"], ["Open leads", data.open, "/leads"],
@@ -20,8 +34,9 @@ export default function Dashboard() {
   ] as [string, any, string][];
   return (
     <>
-      <PageHeader title={`Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${session?.user.name.split(" ")[0]}`}
+      <PageHeader title={hello}
         subtitle={ability.scope("leads") === "own" ? "Your leads at a glance" : "Everything coming in, at a glance"} />
+      <TodayCard className="mb-4" />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
         {kpis.map(([k, v, href]) => (
           <Link key={k} href={href} className={`rounded-[14px] border bg-white p-4 hover:border-gold ${k === "Overdue" && v > 0 ? "border-red-200" : "border-line"}`}>
@@ -30,6 +45,8 @@ export default function Dashboard() {
         ))}
       </div>
       <div className="mt-6 grid gap-4 xl:grid-cols-3">
+
+        <LaunchChecklist className="xl:row-span-2" />
         <Card title="Enquiries — last 14 days" className="xl:col-span-2">
           <div className="flex h-44 items-end gap-1.5" role="img" aria-label="Daily enquiries chart">
             {data.daily.map((d: any) => (

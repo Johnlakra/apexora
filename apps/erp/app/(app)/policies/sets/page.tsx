@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { useSubmitLock } from "@/lib/useSubmitLock";
 import Guard from "@/components/Guard";
 import { Button, Card, Checkbox, Field, Input, PageHeader, Spinner } from "@/components/ui";
 
@@ -11,10 +11,11 @@ export default function Sets() {
   const sets = useQuery({ queryKey: ["policy-sets"], queryFn: () => api("/v1/policy-sets") });
   const tpls = useQuery({ queryKey: ["tpl-all"], queryFn: () => api("/v1/policy-templates?page_size=500") });
   const [edit, setEdit] = useState<any>(null);
+  const lock = useSubmitLock();
   if (sets.isLoading || tpls.isLoading) return <Spinner />;
   const save = async () => {
-    try { await api(edit.id ? `/v1/policy-sets/${edit.id}` : "/v1/policy-sets", { method: edit.id ? "PUT" : "POST", json: { name: edit.name, description: edit.description, template_ids: edit.template_ids } });
-      toast.success("Saved"); setEdit(null); qc.invalidateQueries({ queryKey: ["policy-sets"] }); } catch (e) { toast.error((e as Error).message); }
+    const r = await lock.run(() => api(edit.id ? `/v1/policy-sets/${edit.id}` : "/v1/policy-sets", { method: edit.id ? "PUT" : "POST", json: { name: edit.name, description: edit.description, template_ids: edit.template_ids } }), { success: "Saved" });
+    if (r !== undefined) { setEdit(null); qc.invalidateQueries({ queryKey: ["policy-sets"] }); }
   };
   return (
     <Guard module="policies">
@@ -33,7 +34,7 @@ export default function Sets() {
           <div className="grid gap-1 sm:grid-cols-2">{tpls.data.items.map((t: any) => (
             <Checkbox key={t.id} label={`${t.title} (${t.name})`} checked={edit.template_ids.includes(t.id)}
               onChange={(v) => setEdit({ ...edit, template_ids: v ? [...edit.template_ids, t.id] : edit.template_ids.filter((x: number) => x !== t.id) })} />))}</div>
-          <div className="mt-4 flex justify-end gap-2"><Button variant="outline" onClick={() => setEdit(null)}>Cancel</Button><Button onClick={save}>Save set</Button></div>
+          <div className="mt-4 flex justify-end gap-2"><Button variant="outline" onClick={() => setEdit(null)}>Cancel</Button><Button loading={lock.pending} onClick={save}>Save set</Button></div>
         </Card>
       )}
     </Guard>
