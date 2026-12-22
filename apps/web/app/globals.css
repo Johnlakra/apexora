@@ -107,6 +107,31 @@ html.lenis, html.lenis body { height: auto; }
   .print-section { padding: 6mm 16mm 0; }
 }
 
+/* ---------- FULL-SCREEN HEROES ----------
+   Every page's opening hero is exactly one screen: calc(100 * var(--vh)) (the screen with the phone's browser bars
+   showing), less the top banner when there is one. Text sizes and gaps scale with the screen's
+   height as well as its width, so the content fits inside on short laptops and phones alike. */
+/* --vh: 1% of the space a hero gets (the screen less the banner) */
+:root { --vh: 1vh; --vh: calc((100svh - var(--apx-banner, 0px)) / 100); }
+.apx-screen { position: relative; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden;
+  min-height: calc(100vh - var(--apx-banner, 0px)); min-height: calc(100svh - var(--apx-banner, 0px));
+  padding-top: calc(76px + clamp(12px, calc(3.5 * var(--vh)), 40px)); padding-bottom: clamp(22px, calc(6 * var(--vh)), 72px); }
+.apx-screen.is-center { justify-content: center; }
+/* photo frame: 14% taller than the section, so the ±6% scroll drift never shows an edge */
+.apx-photo { position: absolute; inset: -7% 0; z-index: 0; pointer-events: none; }
+.apx-screen > .wrap { position: relative; z-index: 1; width: 100%; }
+.apx-t-h1 { font-size: clamp(38px, min(10vw, calc(13.5 * var(--vh))), 140px); line-height: .92; }
+.apx-t-h1-long { font-size: clamp(32px, min(7.4vw, calc(9.6 * var(--vh))), 108px); line-height: .96; }
+.apx-t-lead { font-size: clamp(15px, min(1.6vw, calc(2.5 * var(--vh))), 19px); }
+.apx-gap-1 { margin-top: clamp(8px, calc(1.8 * var(--vh)), 20px); }
+.apx-gap-2 { margin-top: clamp(12px, calc(2.6 * var(--vh)), 28px); }
+.apx-gap-3 { margin-top: clamp(16px, calc(3.6 * var(--vh)), 36px); }
+/* very short screens (phones held sideways): drop the secondary lines rather than spill out */
+@media (max-height: 520px) { .apx-screen .apx-short-hide { display: none; } }
+@media (max-height: 620px) { .apx-screen .apx-short-hide-2 { display: none; } }
+@media (max-height: 580px) { html:has(#apx-banner) .apx-screen .apx-short-hide { display: none; } }
+@media (max-height: 680px) { html:has(#apx-banner) .apx-screen .apx-short-hide-2 { display: none; } }
+
 /* ---------- HERO (from the Apexora prototype) ---------- */
 .apx-hero { background: radial-gradient(110% 80% at 80% 38%, #0D2A5C 0%, #04173A 34%, var(--color-night) 66%); }
 .apx-hero .hbg { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
@@ -116,7 +141,15 @@ html.lenis, html.lenis body { height: auto; }
 .apx-kick::before { content: ""; width: 36px; height: 1px; background: var(--color-gold); }
 .apx-h1 .w { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 .02em .1em 0; margin-bottom: -.1em; }
 .apx-h1 .c { display: inline-block; will-change: transform; }
-.apx-globe { position: relative; display: grid; place-items: center; aspect-ratio: 1; }
+.apx-hero { padding-bottom: 0; }
+.apx-hero .hbg .apx-photo { inset: -7% 0; }
+.apx-hero .apx-h1 { font-size: clamp(34px, min(7.2vw, calc(10.5 * var(--vh))), 118px); line-height: .94; letter-spacing: -.02em;
+  margin: clamp(8px, calc(2 * var(--vh)), 20px) 0 clamp(14px, calc(2.8 * var(--vh)), 26px); }
+.apx-hero .apx-sub { font-size: clamp(15px, min(1.5vw, calc(2.4 * var(--vh))), 19px); }
+.apx-hero .apx-ctas { margin-top: clamp(16px, calc(3.4 * var(--vh)), 32px); }
+.apx-hero .apx-grid { min-height: 0; }
+.apx-globe { display: grid; place-items: center; min-width: 0; min-height: 0; }
+.apx-globe .gin { position: relative; display: grid; place-items: center; aspect-ratio: 1; width: min(100%, calc(58 * var(--vh))); }
 .apx-globe .globe-img { position: relative; width: 82%; height: auto; filter: drop-shadow(0 18px 40px rgba(0,0,0,.35)); animation: apx-float 3.4s ease-in-out infinite alternate; }
 .apx-globe .ring { position: absolute; inset: 4%; border: 1px solid rgba(231,207,154,.2); border-radius: 50%; }
 .apx-globe .ring.r2 { inset: 15%; border-style: dashed; border-color: rgba(231,207,154,.14); animation: apx-spin 80s linear infinite reverse; }
@@ -125,7 +158,8 @@ html.lenis, html.lenis body { height: auto; }
   background: var(--color-gold2); box-shadow: 0 0 18px 4px rgba(231,207,154,.55); }
 @keyframes apx-spin { to { transform: rotate(360deg); } }
 @keyframes apx-float { from { transform: translateY(0); } to { transform: translateY(-12px); } }
-.apx-hbar { display: flex; align-items: end; justify-content: space-between; gap: 20px; padding: 28px 0 30px; margin-top: 24px; border-top: 1px solid rgba(231,207,154,.16); }
+.apx-hbar { display: flex; align-items: end; justify-content: space-between; gap: 20px; padding: clamp(14px, calc(3 * var(--vh)), 28px) 0 clamp(16px, calc(3.2 * var(--vh)), 30px);
+  margin-top: clamp(12px, calc(2.4 * var(--vh)), 24px); border-top: 1px solid rgba(231,207,154,.16); }
 .apx-cue { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--color-soft); }
 .apx-cue i { position: relative; width: 1px; height: 42px; background: rgba(231,207,154,.25); overflow: hidden; }
 .apx-cue i::after { content: ""; position: absolute; left: 0; top: -40%; width: 1px; height: 40%; background: var(--color-gold2); animation: apx-drip 2.2s cubic-bezier(.22,.8,.2,1) infinite; }
@@ -140,6 +174,15 @@ html.lenis, html.lenis body { height: auto; }
   background-position: calc(100% - 10px) 13px, calc(100% - 5px) 13px; }
 .apx-search select:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; border-radius: 6px; }
 @media (max-width: 1023px) {
+  /* phones & tablets: globe on top, words at the bottom; the search sits just below the hero */
+  .apx-hero { padding-bottom: clamp(22px, calc(5 * var(--vh)), 48px); }
+  .apx-hero .apx-grid { display: flex; flex-direction: column; justify-content: flex-end; }
+  .apx-hero .apx-grid > * { flex-shrink: 0; }
+  /* the globe gets only the height the words leave over (and vanishes if that's too little) */
+  .apx-hero .apx-globe { flex: 1 1 0; align-self: stretch; container-type: size; padding-block: 8px;
+    display: flex; justify-content: center; align-items: center; }
+  .apx-hero .apx-globe .gin { width: auto; height: 100%; max-height: min(60vw, 340px); }
+  .apx-hero .apx-hbar { display: none; }
   .apx-hbar { flex-direction: column; align-items: stretch; }
   .apx-cue { display: none; }
   .apx-search { border-radius: 24px; grid-template-columns: repeat(2, minmax(0,1fr)); padding: 14px; }
@@ -148,6 +191,7 @@ html.lenis, html.lenis body { height: auto; }
   .apx-search .btn { grid-column: 1 / -1; width: 100%; margin-top: 4px; }
 }
 @media (max-width: 480px) { .apx-search { grid-template-columns: 1fr; } }
+@container (max-height: 110px) { .apx-globe .gin { display: none; } }
 /* hero entrance: waits for the intro (html.intro-done); without JS everything is simply visible */
 .js .apx-hero .apx-h1 .c { transform: translateY(115%); }
 .js .apx-hero .hx { opacity: 0; transform: translateY(24px); }

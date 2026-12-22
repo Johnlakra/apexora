@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import Image from "@/components/CmsImage";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { SiteData } from "@/lib/types";
 
@@ -24,8 +24,9 @@ export default function Header({ site }: { site: SiteData | null }) {
   const banner = site?.banners.find((b) => b.placement === "top_bar");
   return (
     <>
+      <BannerHeight on={!!banner} />
       {banner && (
-        <div className="relative z-[61] bg-gold px-4 py-2 text-center text-[13px] font-bold text-night">
+        <div id="apx-banner" className="relative z-[61] bg-gold px-4 py-2 text-center text-[13px] font-bold text-night">
           {banner.link ? <Link href={banner.link} className="underline-offset-4 hover:underline">{banner.title}</Link> : banner.title}
         </div>
       )}
@@ -84,4 +85,20 @@ export default function Header({ site }: { site: SiteData | null }) {
       </header>
     </>
   );
+}
+
+/** Tells full-screen heroes how tall the top banner is (CSS var --apx-banner), so banner + hero = one screen. */
+function BannerHeight({ on }: { on: boolean }) {
+  const ro = useRef<ResizeObserver | null>(null);
+  useEffect(() => {
+    const root = document.documentElement;
+    const el = document.getElementById("apx-banner");
+    if (!on || !el) { root.style.removeProperty("--apx-banner"); root.removeAttribute("data-banner"); return; }
+    root.setAttribute("data-banner", "");
+    const set = () => root.style.setProperty("--apx-banner", `${el.offsetHeight}px`);
+    set(); ro.current = new ResizeObserver(set); ro.current.observe(el);
+    return () => { ro.current?.disconnect(); root.style.removeProperty("--apx-banner"); root.removeAttribute("data-banner"); };
+  }, [on]);
+  // first paint, before the script runs: a one-line banner is 36px
+  return on ? <style>{":root{--apx-banner:36px}"}</style> : null;
 }

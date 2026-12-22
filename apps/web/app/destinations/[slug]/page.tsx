@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "@/components/CmsImage";
+import HeroPhoto from "@/components/HeroPhoto";
 import { notFound } from "next/navigation";
 import { getDestination, getDestinations, prerenderSlugs } from "@/lib/api";
 import PackageCard from "@/components/PackageCard";
@@ -20,14 +20,14 @@ export default async function DestinationPage({ params }: { params: Promise<{ sl
   if (!d) notFound();
   return (
     <>
-      <section className="relative flex min-h-[78svh] items-end overflow-hidden bg-night pb-16 pt-40 text-ivory">
-        {d.hero_url && <Image src={d.hero_url} alt="" fill priority sizes="100vw" className="object-cover opacity-60" data-parallax />}
-        <div className="absolute inset-0 bg-gradient-to-t from-night via-night/30 to-transparent" />
-        <div className="wrap relative">
+      <section className="apx-screen bg-night text-ivory">
+        <HeroPhoto src={d.hero_url} opacity={0.6} />
+        <div className="absolute inset-0 bg-gradient-to-t from-night via-night/30 to-night/40" />
+        <div className="wrap">
           <p className="eyebrow">{d.is_international ? d.country : "India"}</p>
-          <h1 className="mt-4 text-[clamp(60px,10vw,140px)] leading-[.9]">{d.name}</h1>
-          <p className="mt-5 max-w-xl text-[19px] text-ivory/80">{d.tagline}</p>
-          {d.best_months.length > 0 && <p className="mt-6 text-[14px] text-gold2">Best time: {d.best_months.map((m) => MONTHS[m - 1]).join(" · ")}</p>}
+          <h1 className="apx-t-h1 apx-gap-1">{d.name}</h1>
+          {d.tagline && <p className="apx-t-lead apx-gap-2 max-w-xl text-ivory/80">{d.tagline}</p>}
+          {d.best_months.length > 0 && <p className="apx-gap-2 apx-short-hide text-[14px] text-gold2">Best time: {d.best_months.map((m) => MONTHS[m - 1]).join(" · ")}</p>}
         </div>
       </section>
       {d.summary && <section className="wrap max-w-3xl py-16"><p className="font-serif text-[30px] leading-snug">{d.summary}</p></section>}

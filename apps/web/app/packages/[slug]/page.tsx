@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "@/components/CmsImage";
+import HeroPhoto from "@/components/HeroPhoto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatINR } from "@apexora/shared";
@@ -36,19 +36,19 @@ export default async function PackagePage({ params }: { params: Promise<{ slug: 
 
   return (
     <>
-      <section className="relative flex min-h-[86svh] items-end overflow-hidden bg-night pb-16 pt-40 text-ivory">
-        {p.hero_url && <Image src={p.hero_url} alt="" fill priority sizes="100vw" className="object-cover opacity-55" data-parallax />}
-        <div className="absolute inset-0 bg-gradient-to-t from-night via-night/40 to-night/20" />
-        <div className="wrap relative">
+      <section className="apx-screen bg-night text-ivory">
+        <HeroPhoto src={p.hero_url} opacity={0.55} />
+        <div className="absolute inset-0 bg-gradient-to-t from-night via-night/40 to-night/30" />
+        <div className="wrap">
           <Link href={`/destinations/${p.destination_slug}`} className="text-[13px] font-bold uppercase tracking-[0.24em] text-gold2">← {p.destination_name}</Link>
           {p.offer_active && p.offer_label && (
-            <p className="mt-6 block w-fit rounded-full bg-gold px-4 py-1.5 text-[12px] font-bold uppercase tracking-[0.18em] text-night">{p.offer_label}</p>
+            <p className="apx-gap-2 block w-fit rounded-full bg-gold px-4 py-1.5 text-[12px] font-bold uppercase tracking-[0.18em] text-night">{p.offer_label}</p>
           )}
-          <h1 className="mt-5 max-w-4xl text-[clamp(48px,8vw,108px)] leading-[.95]">{p.title}</h1>
-          {p.subtitle && <p className="mt-5 max-w-2xl text-[19px] text-ivory/80">{p.subtitle}</p>}
-          <p className="mt-6 text-[15px] tracking-wide text-gold2">{p.route}</p>
-          <div className="mt-8 flex flex-wrap items-end gap-6">
-            <div><p className="text-[13px] text-soft">From</p><p className="price text-[44px] leading-none">{formatINR(low?.selling_price_paise)}<span className="ml-2 text-[14px] font-normal text-soft">per person</span></p></div>
+          <h1 className="apx-t-h1-long apx-gap-2 max-w-4xl">{p.title}</h1>
+          {p.subtitle && <p className="apx-t-lead apx-gap-2 apx-short-hide max-w-2xl text-ivory/80">{p.subtitle}</p>}
+          {p.route && <p className="apx-gap-2 text-[clamp(13px,calc(2*var(--vh)),15px)] tracking-wide text-gold2">{p.route}</p>}
+          <div className="apx-gap-3 flex flex-wrap items-end gap-x-6 gap-y-3">
+            <div><p className="text-[13px] text-soft">From</p><p className="price text-[clamp(30px,calc(5.4*var(--vh)),44px)] leading-none">{formatINR(low?.selling_price_paise)}<span className="ml-2 text-[14px] font-normal text-soft">per person</span></p></div>
             <a href="#customise" className="btn">Customise & get PDF</a>
           </div>
         </div>

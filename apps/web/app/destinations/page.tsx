@@ -11,10 +11,10 @@ export default async function Destinations({ searchParams }: { searchParams: Pro
   const list = (await getDestinations(region === "international" || region === "domestic" ? region : undefined)) ?? [];
   return (
     <>
-      <section className="relative overflow-hidden bg-night pb-16 pt-40 text-ivory"><PageBackdrop src="/img/hero-backdrop-1193.webp" position="center 60%" /><div className="wrap relative">
+      <section className="apx-screen bg-night text-ivory"><PageBackdrop src="/img/hero-backdrop-1193.webp" position="center 60%" /><div className="wrap">
         <p className="eyebrow">Destinations</p>
-        <h1 className="mt-4 text-[clamp(52px,8vw,110px)]">{region === "domestic" ? "Incredible India" : region === "international" ? "The world, handled" : "Where will you go next?"}</h1>
-        <div className="mt-8 flex gap-2">
+        <h1 className="apx-t-h1 apx-gap-1">{region === "domestic" ? "Incredible India" : region === "international" ? "The world, handled" : "Where will you go next?"}</h1>
+        <div className="apx-gap-3 flex flex-wrap gap-2">
           {[["", "All"], ["international", "International"], ["domestic", "India"]].map(([k, l]) => (
             <Link key={k} href={k ? `/destinations?region=${k}` : "/destinations"} className={`rounded-full border px-5 py-2 text-[14px] font-bold ${((region ?? "") === k) ? "border-gold bg-gold text-night" : "border-gold2/30 text-gold2"}`}>{l}</Link>
           ))}
