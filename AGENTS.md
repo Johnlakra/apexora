@@ -13,6 +13,7 @@ Premium travel website + ERP for Apexora Holidays (India-based; international + 
 | `apps/erp` | `erp-frontend` | Next.js 16 App Router, TS, Tailwind v4 + shadcn/ui, TanStack Table, CASL, TanStack Query, react-hook-form + zod |
 | `packages/shared` | backend writes OpenAPI, frontends regenerate | generated API types, brand tokens, pricing helpers |
 | whole repo | `qa-reviewer` | review, tests, security, performance |
+| whole repo | `ux-reviewer` | ease of use for Ankita (one-person operator) and visitors |
 
 ## Golden rules
 1. **The API is the source of truth.** Prices, permissions and quote snapshots are computed and enforced server-side. Front-ends may preview, never decide.

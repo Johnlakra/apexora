@@ -8,7 +8,7 @@ Model: **role × module × action**, plus a **scope** (`own` / `all`) for record
 Compact client map (sent at login and on refresh), same idea as DOJ-FE: `{"leads": "l_v_c_u_a", "packages": "l_v"}` with letters `l v c u d x p a`. Scope is sent alongside: `{"leads": "own"}`.
 
 ## Modules (initial)
-`dashboard`, `leads`, `quotes`, `customers`, `packages`, `destinations`, `activities`, `hotels`, `policies`, `site_content`, `media`, `users`, `roles`, `audit_log`, `settings`.
+`dashboard`, `leads`, `quotes`, `customers`, `tasks`, `suppliers`, `packages`, `destinations`, `activities`, `hotels`, `policies`, `site_content`, `media`, `users`, `roles`, `audit_log`, `settings`.
 New modules (bookings, payments, suppliers, agents) are added as rows — no code change to the permission engine.
 
 ## Launch matrix
@@ -19,6 +19,8 @@ New modules (bookings, payments, suppliers, agents) are added as rows — no cod
 | leads | all | all + assign + export | list/view/create/update **own** | — |
 | quotes | all | all | list/view/create/update **own** | — |
 | customers | all | all | list/view/create/update **own** | — |
+| tasks | all | all + assign | list/view/create/update/delete **own** | list/view/create/update/delete **own** |
+| suppliers | all | all (incl. export) | list/view/create/update | — |
 | packages | all | all + publish | list/view | list/view/create/update/publish |
 | destinations / activities / hotels | all | all | list/view | all except delete |
 | policies | all | all | view | view/update |
@@ -27,6 +29,8 @@ New modules (bookings, payments, suppliers, agents) are added as rows — no cod
 | users / roles | all | list/view users | — | — |
 | audit_log | all | list/view | — | — |
 | settings | all | view | — | — |
+
+`suppliers:view` also controls whether quotes include **Your cost / Margin** (`cost_paise`, `margin_paise`, `cost_source`, `selling_paise` are omitted from the JSON without it). New modules are added by the round-2 Alembic revision (existing permission rows are never changed) and by `seeds.run` for roles that lack a row for them.
 
 Super Admin is a system role that bypasses checks but is still audited. Roles reserved for later: Operations, Accounts, B2B Agent, Customer.
 
