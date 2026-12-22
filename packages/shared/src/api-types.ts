@@ -5555,6 +5555,7 @@ export interface operations {
                 q?: string | null;
                 stage?: string[] | null;
                 source?: string | null;
+                customer_type?: string | null;
                 assigned_to?: number | null;
                 unassigned?: boolean;
                 destination_id?: number | null;

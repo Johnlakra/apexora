@@ -50,6 +50,7 @@ def lead_meta(_: Principal = Depends(require("leads", "list"))):
 def list_leads(
     db: Session = Depends(get_db), p: Principal = Depends(require("leads", "list")),
     q: str | None = None, stage: list[str] | None = Query(None), source: str | None = None,
+    customer_type: str | None = Query(None, pattern="^(b2c|b2b)$"),
     assigned_to: int | None = None, unassigned: bool = False, destination_id: int | None = None,
     follow_up: str | None = Query(None, pattern="^(today|overdue|upcoming)$"),
     created_from: datetime | None = None, created_to: datetime | None = None,
@@ -63,6 +64,8 @@ def list_leads(
         stmt = stmt.where(Lead.stage.in_(stage))
     if source:
         stmt = stmt.where(Lead.source == source)
+    if customer_type:
+        stmt = stmt.where(Lead.customer_type == customer_type)
     if assigned_to:
         stmt = stmt.where(Lead.assigned_to == assigned_to)
     if unassigned:

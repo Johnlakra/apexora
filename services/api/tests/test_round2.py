@@ -374,3 +374,16 @@ def test_package_options_and_site_health_shape(client):
     assert all(r["visibility"] == "private" for r in client.get("/v1/packages/options?visibility=private", headers=admin).json())
     h = client.get("/v1/site/health", headers=admin).json()
     assert set(h) == {"homepage", "testimonials", "storage", "revalidation", "warnings"}
+
+
+def test_leads_filter_by_customer_type(client):
+    admin = admin_headers(client)
+    b2b = client.post("/v1/leads", json={"customer": {"name": "Agent Filter", "phone": "+91 90000 77001"},
+                                         "customer_type": "b2b"}, headers=admin).json()
+    b2c = client.post("/v1/leads", json={"customer": {"name": "Direct Filter", "phone": "+91 90000 77002"}},
+                      headers=admin).json()
+    only_b2b = {r["id"] for r in client.get("/v1/leads?customer_type=b2b&page_size=200", headers=admin).json()["items"]}
+    only_b2c = {r["id"] for r in client.get("/v1/leads?customer_type=b2c&page_size=200", headers=admin).json()["items"]}
+    assert b2b["id"] in only_b2b and b2b["id"] not in only_b2c
+    assert b2c["id"] in only_b2c and b2c["id"] not in only_b2b
+    assert client.get("/v1/leads?customer_type=agent", headers=admin).status_code == 422

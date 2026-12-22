@@ -3,16 +3,18 @@ import { BarChart3, Users2, Inbox, Contact, Package, MapPin, Mountain, Hotel, Sc
 export type NavItem = { href: string; label: string; module: string; icon: any };
 /** `collapsed`: closed until opened (remembered per browser). */
 export const NAV: { group: string; collapsed?: boolean; items: NavItem[] }[] = [
-  { group: "Daily", items: [
+  { group: "Overview", items: [
     { href: "/", label: "Dashboard", module: "dashboard", icon: BarChart3 },
-    { href: "/leads", label: "Leads & enquiries", module: "leads", icon: Inbox },
-    { href: "/reminders", label: "Reminders", module: "tasks", icon: Bell },
-    { href: "/customers", label: "Customers", module: "customers", icon: Contact },
   ] },
-  { group: "Sell", items: [
+  { group: "CRM", items: [
+    { href: "/leads", label: "Leads & enquiries", module: "leads", icon: Inbox },
+    { href: "/customers", label: "Customers", module: "customers", icon: Contact },
+    { href: "/reminders", label: "Reminders", module: "tasks", icon: Bell },
+    { href: "/suppliers", label: "Suppliers", module: "suppliers", icon: Handshake },
+  ] },
+  { group: "Packages", items: [
     { href: "/packages", label: "Packages", module: "packages", icon: Package },
     { href: "/departures", label: "Fixed departures", module: "packages", icon: CalendarDays },
-    { href: "/suppliers", label: "Suppliers", module: "suppliers", icon: Handshake },
   ] },
   { group: "Website", items: [
     { href: "/website", label: "Pages & sections", module: "site_content", icon: Globe },
