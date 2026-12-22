@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { siteUrl } from "@/lib/site-url";
 import localFont from "next/font/local";
 import "./globals.css";
 import { getSite } from "@/lib/api";
@@ -15,7 +16,7 @@ import IntroScreen from "@/components/IntroScreen";
 const INTRO_GATE = "(function(){var d=document.documentElement;d.classList.add('js');" +
   "function skip(){d.classList.add('no-intro','intro-done')}" +
   "try{var p=location.pathname,seen=sessionStorage.getItem('apx-intro')==='1',rm=matchMedia('(prefers-reduced-motion: reduce)').matches;" +
-  "if(seen||rm||/^\\/(print|itinerary|thank-you)(\\/|$)/.test(p)){skip()}else{sessionStorage.setItem('apx-intro','1');" +
+  "if(seen||rm||/^\\/(print|brochure|itinerary|thank-you)(\\/|$)/.test(p)){skip()}else{sessionStorage.setItem('apx-intro','1');" +
   "setTimeout(function(){if(!d.classList.contains('no-intro')){skip();var e=document.getElementById('apx-intro');if(e)e.remove();" +
   "window.dispatchEvent(new Event('apx:intro-done'))}},9000)}}catch(e){skip()}})();";
 
@@ -41,7 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const site = await getSite();
   const seo = site?.settings.seo;
   return {
-    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+    metadataBase: new URL(siteUrl()),
     title: { default: seo?.default_title ?? "Apexora Holidays", template: "%s · Apexora Holidays" },
     description: seo?.default_description,
     openGraph: { type: "website", siteName: "Apexora Holidays", images: ["/img/share.jpg"] },
@@ -67,7 +68,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
           "@context": "https://schema.org", "@type": "TravelAgency", name: site?.settings.company.name ?? "Apexora Holidays",
           telephone: site?.settings.contact.phone || undefined, email: site?.settings.contact.email || undefined,
-          address: site?.settings.contact.address || undefined, url: process.env.NEXT_PUBLIC_SITE_URL,
+          address: site?.settings.contact.address || undefined, url: siteUrl(),
         }) }} />
       </body>
     </html>

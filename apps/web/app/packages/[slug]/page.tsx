@@ -3,14 +3,16 @@ import Image from "@/components/CmsImage";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatINR } from "@apexora/shared";
-import { getPackage, getPackages } from "@/lib/api";
+import { getPackage, getPackages, prerenderSlugs } from "@/lib/api";
 import PackageExperience from "@/components/package/PackageExperience";
 import PolicyBlock from "@/components/package/PolicyBlock";
 import { Faq } from "@/components/sections";
+import ReviewCard from "@/components/reviews/ReviewCard";
 
 export const revalidate = 300;
+export const dynamicParams = true; // slugs not prerendered (new, or API down at build) render on demand
 export async function generateStaticParams() {
-  return ((await getPackages()) ?? []).map((p) => ({ slug: p.slug }));
+  return prerenderSlugs(await getPackages(), getPackage);
 }
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const p = await getPackage((await params).slug);
@@ -39,6 +41,9 @@ export default async function PackagePage({ params }: { params: Promise<{ slug: 
         <div className="absolute inset-0 bg-gradient-to-t from-night via-night/40 to-night/20" />
         <div className="wrap relative">
           <Link href={`/destinations/${p.destination_slug}`} className="text-[13px] font-bold uppercase tracking-[0.24em] text-gold2">← {p.destination_name}</Link>
+          {p.offer_active && p.offer_label && (
+            <p className="mt-6 block w-fit rounded-full bg-gold px-4 py-1.5 text-[12px] font-bold uppercase tracking-[0.18em] text-night">{p.offer_label}</p>
+          )}
           <h1 className="mt-5 max-w-4xl text-[clamp(48px,8vw,108px)] leading-[.95]">{p.title}</h1>
           {p.subtitle && <p className="mt-5 max-w-2xl text-[19px] text-ivory/80">{p.subtitle}</p>}
           <p className="mt-6 text-[15px] tracking-wide text-gold2">{p.route}</p>
@@ -72,7 +77,7 @@ export default async function PackagePage({ params }: { params: Promise<{ slug: 
         </section>
       )}
 
-      <div id="customise"><PackageExperience pkg={p} /></div>
+      <PackageExperience pkg={p} />
 
       <section className="wrap grid gap-12 pb-20 lg:grid-cols-2">
         <div>
@@ -90,6 +95,18 @@ export default async function PackagePage({ params }: { params: Promise<{ slug: 
             <ul className="mt-4 space-y-2 text-muted">{p.what_to_expect.map((w, k) => <li key={k}>· {w}</li>)}</ul></>}
         </div>
       </section>
+
+      {(p.testimonials?.length ?? 0) > 0 && (
+        <section className="bg-sand py-20" aria-labelledby="reviews-h">
+          <div className="wrap">
+            <p className="eyebrow">Travellers on this trip</p>
+            <h2 id="reviews-h" className="mt-3 text-[clamp(36px,5vw,56px)]">What they said</h2>
+            <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {p.testimonials!.map((t) => <ReviewCard key={t.id} t={t} showTripLink={false} />)}
+            </div>
+          </div>
+        </section>
+      )}
 
       <PolicyBlock policies={p.policies} />
       <Faq items={p.faqs} />

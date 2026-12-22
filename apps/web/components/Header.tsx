@@ -16,7 +16,7 @@ export default function Header({ site }: { site: SiteData | null }) {
   }, []);
   useEffect(() => setOpen(false), [path]);
   useEffect(() => { document.documentElement.style.overflow = open ? "hidden" : ""; }, [open]);
-  if (path.startsWith("/print")) return null;
+  if (path.startsWith("/print") || path.startsWith("/brochure")) return null;
   // Pages that open on a light background (no dark hero) need the solid header from the start,
   // otherwise the ivory logo and menu are invisible against the page.
   const lightTop = /^\/(itinerary|policies)(\/|$)/.test(path);
@@ -46,6 +46,8 @@ export default function Header({ site }: { site: SiteData | null }) {
                 </div>
               </div>
             ))}
+            <Link href="/fixed-departures" className="text-[15px] text-ivory/90 hover:text-gold2">Group tours</Link>
+            <Link href="/offers" className="text-[15px] text-ivory/90 hover:text-gold2">Offers</Link>
             <Link href="/char-dham-2027" className="text-[15px] text-ivory/90 hover:text-gold2">Char Dham 2027</Link>
             <Link href="/about" className="text-[15px] text-ivory/90 hover:text-gold2">About</Link>
           </nav>
@@ -72,6 +74,9 @@ export default function Header({ site }: { site: SiteData | null }) {
                 </div>
               </div>
             ))}
+            <Link href="/fixed-departures" className="block border-b border-gold2/10 py-4 font-serif text-2xl text-ivory">Group tours (fixed dates)</Link>
+            <Link href="/offers" className="block border-b border-gold2/10 py-4 font-serif text-2xl text-ivory">Special offers</Link>
+            <Link href="/reviews" className="block border-b border-gold2/10 py-4 font-serif text-2xl text-ivory">Traveller reviews</Link>
             <Link href="/char-dham-2027" className="block py-4 font-serif text-2xl text-gold2">Char Dham 2027</Link>
             <Link href="/plan-my-trip" className="btn mt-4 w-full">Plan my trip</Link>
           </div>

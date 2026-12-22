@@ -6,6 +6,9 @@ import DestinationRail from "./DestinationRail";
 import EnquiryForm from "@/components/EnquiryForm";
 import HeroSearch from "./HeroSearch";
 import { getSite } from "@/lib/api";
+import type { MomentPhoto, PackageCard as Card, Testimonial } from "@/lib/types";
+import ReviewCard from "@/components/reviews/ReviewCard";
+import MomentsGallery from "@/components/reviews/MomentsGallery";
 
 type P = Record<string, any>;
 
@@ -137,20 +140,47 @@ function WhyUs({ p }: { p: P }) {
 }
 
 function Testimonials({ p }: { p: P }) {
-  const items = p.items ?? [];
+  const items: Testimonial[] = (p.items ?? []).filter((t: Testimonial) => t && t.quote);
   if (!items.length) return null;
   return (
     <section className="bg-sand py-28">
       <div className="wrap">
-        <Heading p={p} />
-        <div className="mt-12 grid gap-6 md:grid-cols-3">
-          {items.map((t: any, i: number) => (
-            <figure key={i} className="rounded-[22px] bg-ivory p-8 ring-1 ring-line" data-reveal>
-              <p className="text-gold" aria-label={`${t.rating} out of 5`}>{"★".repeat(t.rating)}</p>
-              <blockquote className="mt-4 font-serif text-[24px] leading-snug">“{t.quote}”</blockquote>
-              <figcaption className="mt-6 text-[14px] text-muted"><b className="text-ink">{t.name}</b>{t.city ? `, ${t.city}` : ""}{t.trip ? ` · ${t.trip}` : ""}</figcaption>
-            </figure>
-          ))}
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <Heading p={p} />
+          <Link href="/reviews" className="text-[15px] font-bold text-navy underline-offset-4 hover:underline" data-reveal>All reviews →</Link>
+        </div>
+        <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {items.map((t, i) => <ReviewCard key={t.id ?? i} t={t} />)}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function TravellerMoments({ p }: { p: P }) {
+  const photos: MomentPhoto[] = (p.photos ?? []).filter((x: MomentPhoto) => x && x.url);
+  if (!photos.length) return null;
+  return (
+    <section className="wrap py-28">
+      <Heading p={{ eyebrow: "Traveller moments", title: "Real trips, real photos", ...p }} />
+      <MomentsGallery photos={photos} />
+    </section>
+  );
+}
+
+function Offers({ p }: { p: P }) {
+  const cards: Card[] = (p.packages ?? []).filter((c: Card) => c && c.slug);
+  const list = typeof p.limit === "number" ? cards.slice(0, p.limit) : cards;
+  if (!list.length) return null;
+  return (
+    <section className="bg-night py-28 text-ivory">
+      <div className="wrap">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <Heading p={{ eyebrow: "Special offers", title: "Limited-time journeys", ...p }} light />
+          <Link href="/offers" className="text-[15px] font-bold text-gold2 underline-offset-4 hover:underline" data-reveal>See all offers →</Link>
+        </div>
+        <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {list.map((c) => <PackageCard key={c.slug} p={c} />)}
         </div>
       </div>
     </section>
@@ -201,7 +231,7 @@ export function Faq({ items, title = "Questions, answered" }: { items: { questio
 
 const REGISTRY: Record<string, (props: { p: P }) => React.ReactNode | Promise<React.ReactNode>> = {
   hero: Hero, destination_rail: DestinationRail, signature_journeys: Signature, assurance: Assurance, spotlight: Spotlight,
-  why_us: WhyUs, testimonials: Testimonials, cta: Cta, rich_text: RichText,
+  why_us: WhyUs, testimonials: Testimonials, traveller_moments: TravellerMoments, offers: Offers, cta: Cta, rich_text: RichText,
   faq: ({ p }) => <Faq items={p.items} title={p.title} />,
 };
 

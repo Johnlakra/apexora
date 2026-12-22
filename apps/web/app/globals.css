@@ -49,6 +49,12 @@
   letter-spacing: -0.005em;
 }
 
+/* Package page mobile price bar: keep the footer and WhatsApp button clear of it. */
+@media (max-width: 1023.98px) {
+  body:has(.apx-mobilebar) { padding-bottom: 76px; }
+  body:has(.apx-mobilebar) .apx-wa { bottom: 92px; }
+}
+
 /* Lenis */
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }

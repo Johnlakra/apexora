@@ -1,6 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { useSubmitLock } from "@/lib/useSubmitLock";
+import { Spinner } from "@/components/ui/SubmitButton";
 
 type Dest = { slug: string; name: string };
 type Group = { name: string; destinations: Dest[] };
@@ -11,6 +13,7 @@ export default function HeroSearch({ groups }: { groups: Group[] }) {
   const [dest, setDest] = useState("");
   const [month, setMonth] = useState("");
   const [who, setWho] = useState("2 adults");
+  const lock = useSubmitLock();
   const months = useMemo(() => {
     const out: { v: string; l: string }[] = [];
     const d = new Date(); d.setDate(1);
@@ -28,7 +31,8 @@ export default function HeroSearch({ groups }: { groups: Group[] }) {
     if (month) q.set("month", month);
     if (who) q.set("travellers", who);
     const qs = q.toString() ? `?${q}` : "";
-    router.push(dest ? `/destinations/${dest}${qs}` : `/plan-my-trip${qs}`);
+    // Navigation, not a POST — the lock just stops repeat clicks and shows that something is happening.
+    void lock.run(async () => { router.push(dest ? `/destinations/${dest}${qs}` : `/plan-my-trip${qs}`); });
   }
 
   return (
@@ -54,7 +58,9 @@ export default function HeroSearch({ groups }: { groups: Group[] }) {
           <option>2 adults</option><option>1 adult</option><option>Family of 4</option><option>Group of 6 or more</option>
         </select>
       </label>
-      <button className="btn btn-dark" type="submit">Find packages</button>
+      <button className="btn btn-dark disabled:opacity-80" type="submit" disabled={lock.isLocked} aria-busy={lock.isLocked}>
+        {lock.isLocked && <Spinner />}{lock.isLocked ? "Finding…" : "Find packages"}
+      </button>
     </form>
   );
 }

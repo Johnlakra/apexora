@@ -8,7 +8,8 @@ const config: NextConfig = {
     remotePatterns: OPTIMIZED_IMAGE_HOSTS.map((h) => ({ ...h })),
   },
   async headers() {
-    return [{ source: "/print/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }] }];
+    const noindex = [{ key: "X-Robots-Tag", value: "noindex" }];
+    return [{ source: "/print/:path*", headers: noindex }, { source: "/brochure/:path*", headers: noindex }];
   },
 };
 export default config;

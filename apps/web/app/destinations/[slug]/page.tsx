@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Image from "@/components/CmsImage";
 import { notFound } from "next/navigation";
-import { getDestination, getDestinations } from "@/lib/api";
+import { getDestination, getDestinations, prerenderSlugs } from "@/lib/api";
 import PackageCard from "@/components/PackageCard";
 import EnquiryForm from "@/components/EnquiryForm";
 import { Faq } from "@/components/sections";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export const revalidate = 300;
-export async function generateStaticParams() { return ((await getDestinations()) ?? []).map((d) => ({ slug: d.slug })); }
+export const dynamicParams = true; // slugs not prerendered (new, or API down at build) render on demand
+export async function generateStaticParams() { return prerenderSlugs(await getDestinations(), getDestination); }
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const d = await getDestination((await params).slug);
   return d ? { title: d.seo_title ?? `${d.name} tour packages`, description: d.seo_description ?? d.tagline } : {};

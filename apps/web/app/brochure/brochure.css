@@ -1,0 +1,164 @@
+/* One-page brochure (docs/brochure-spec.md). The canvas is laid out at its real pixel size and everything
+   inside is in `em`, so one layout serves all three formats — only the base font size and the hero height change.
+   BrochureCanvas sets --title (hero title scale) and --fit (body list scale) so nothing is ever cut off. */
+
+.bro-page { min-height: 100svh; background: #1b2436; }
+body:has(.bro-page) > footer { display: none; } /* the site footer, not the brochure's own */
+.bro-stage { display: grid; justify-items: center; padding: 16px 12px 32px; }
+.bro-frame { position: relative; overflow: hidden; box-shadow: 0 10px 40px rgb(0 0 0 / .45); }
+.bro-scaler { transform: scale(var(--s, 1)); transform-origin: 0 0; width: max-content; }
+
+.bro {
+  --fit: 1; --title: 1;
+  position: relative; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--color-ivory); color: var(--color-ink);
+  font-family: var(--font-sans); line-height: 1.3;
+  -webkit-font-smoothing: antialiased;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.bro *, .bro *::before, .bro *::after { box-sizing: border-box; }
+.bro p, .bro ul, .bro ol, .bro h1 { margin: 0; padding: 0; }
+.bro section { margin: 0; }
+.bro ul, .bro ol { list-style: none; }
+.bro svg { flex: none; }
+.bro--post { font-size: 24px; }
+.bro--story { font-size: 27px; }
+.bro--a4 { font-size: 17.6px; }
+
+/* 1. Top bar */
+.bro-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 1em; height: 3.1em; padding: 0 1.4em;
+  background: var(--color-night); color: var(--color-ivory); border-bottom: 1px solid rgba(231,207,154,.25); }
+.bro-brand { display: flex; align-items: center; gap: .45em; }
+.bro-brand img { height: 1.6em; width: auto; }
+.bro-brand span { font-family: var(--font-serif); font-weight: 600; font-size: 1.2em; line-height: 1; white-space: nowrap; }
+.bro-brand b { display: inline-block; margin-left: .45em; font-family: var(--font-sans); font-size: .38em; letter-spacing: .34em; color: var(--color-gold2); vertical-align: middle; }
+.bro-topcontact { display: grid; gap: .15em; justify-items: end; font-size: .72em; min-width: 0; }
+.bro-topcontact p { display: flex; align-items: center; gap: .5em; white-space: nowrap; }
+.bro-topcontact svg { width: 1.1em; height: 1.1em; color: var(--color-gold2); }
+
+/* 2. Hero */
+.bro-hero { position: relative; flex: none; height: 19.5em; overflow: hidden; background: var(--color-night); color: #fff; }
+.bro--story .bro-hero { height: 24em; }
+.bro--a4 .bro-hero { height: 22em; }
+.bro-hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bro-scrim { position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(0,14,37,.35) 0%, rgba(0,14,37,.05) 28%, rgba(0,14,37,.35) 52%, rgba(0,14,37,.88) 100%); }
+.bro-offer { position: absolute; left: 1.4em; top: 1.1em; max-width: calc(100% - 8.5em); margin: 0; }
+.bro-offer span { display: inline-block; max-width: 100%; padding: .55em 1.3em; font-size: .7em; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--color-night); background: var(--color-gold2); border-radius: 999px; box-shadow: 0 .3em 1em rgba(0,0,0,.3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bro-ref { position: absolute; left: 1.4em; top: 1.2em; font-size: .5em; font-weight: 700; letter-spacing: .28em; text-transform: uppercase;
+  color: var(--color-gold2); border: 1px solid rgba(231,207,154,.5); border-radius: 999px; padding: .5em 1em; background: rgba(0,14,37,.5); }
+.bro-offer ~ .bro-ref { top: 3.4em; }
+.bro-flight { position: absolute; right: 1.3em; top: 1.1em; width: 4.4em; height: 4.4em; border-radius: 50%; display: grid; place-items: center; align-content: center; gap: .1em;
+  background: radial-gradient(circle at 35% 30%, var(--color-gold2), var(--color-gold) 70%); color: var(--color-night);
+  border: .12em solid rgba(251,247,238,.85); box-shadow: 0 .4em 1.2em rgba(0,0,0,.35); text-align: center; }
+.bro-flight svg { width: 1.2em; height: 1.2em; }
+.bro-flight span { font-family: var(--font-serif); font-style: italic; font-weight: 600; font-size: .78em; line-height: .95; }
+.bro-titlebox { position: absolute; left: 1.4em; right: 1.4em; bottom: 1em; }
+.bro-tagline { font-family: var(--font-serif); font-style: italic; font-weight: 500; font-size: 2em; line-height: 1; color: var(--color-gold2);
+  text-shadow: 0 .06em .4em rgba(0,0,0,.45); margin-bottom: -.08em !important; }
+.bro-title { font-family: var(--font-serif); font-weight: 600; text-transform: uppercase; letter-spacing: .01em; color: #fff;
+  font-size: calc(4.8em * var(--title)); line-height: .92; overflow: hidden; overflow-wrap: normal; word-break: normal; hyphens: none;
+  text-shadow: 0 .04em .35em rgba(0,0,0,.45); padding-top: .06em; }
+.bro--story .bro-title { font-size: calc(5.2em * var(--title)); }
+.bro-subhead { margin-top: .2em !important; font-family: var(--font-serif); font-style: italic; font-size: 1.15em; line-height: 1.15; color: #fff;
+  text-shadow: 0 .05em .4em rgba(0,0,0,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bro-nd { margin-top: .4em !important; font-size: .9em; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #fff; text-shadow: 0 .05em .4em rgba(0,0,0,.6); }
+.bro-nd i, .bro-band-nd i { font-style: normal; color: var(--color-gold2); margin: 0 .35em; }
+
+/* 3. Price band */
+.bro-band { flex: none; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 1.2em; padding: .65em 1.4em;
+  background: var(--color-navy); color: var(--color-ivory); border-top: .14em solid var(--color-gold); }
+.bro-price { padding-right: 1.2em; border-right: 1px solid rgba(231,207,154,.4); }
+.bro-price-pre { display: flex; align-items: baseline; gap: .6em; font-size: .62em; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--color-gold2); white-space: nowrap; }
+.bro-price-pre s { color: var(--color-soft); letter-spacing: 0; text-transform: none; font-size: 1.1em; text-decoration-thickness: 1px; }
+.bro-price-pre em { font-style: normal; letter-spacing: .04em; color: var(--color-night); background: var(--color-gold2); border-radius: 999px; padding: .1em .6em; }
+.bro-price-amt { font-size: 1.9em; line-height: 1.05; color: #fff; white-space: nowrap; }
+.bro-price-amt sup { font-size: .45em; color: var(--color-gold2); vertical-align: top; position: relative; top: .2em; }
+.bro-price-suf { font-size: .72em; color: var(--color-soft); }
+.bro-bandright { min-width: 0; }
+.bro-band-label { font-size: .62em; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: var(--color-gold2); }
+.bro-band-nd { font-size: .9em; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--color-gold2); }
+.bro-route { margin-top: .15em !important; font-size: .92em; color: var(--color-ivory); line-height: 1.25;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* 4–5. Body */
+.bro-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: .9fr 1.1fr; gap: 1.1em; padding: .9em 1.4em .8em; }
+.bro-body--wide { grid-template-columns: 1fr; }
+/* `safe center`: short content sits in the middle (no big empty area); long content starts at the top, never clipped. */
+.bro-left, .bro-right { --zoom: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: safe center; gap: .8em; }
+.bro-left > *, .bro-right > * { zoom: var(--zoom); }
+.bro-deps { background: var(--color-navy); color: var(--color-ivory); border-radius: .7em; padding: .75em .8em .7em; flex: none;
+  box-shadow: inset 0 0 0 1px rgba(231,207,154,.25); }
+.bro-deps-h { text-align: center; font-size: .66em; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--color-night); background: var(--color-gold2);
+  border-radius: 999px; padding: .45em 1em; margin: 0 0 .9em !important; white-space: nowrap; }
+.bro-deps ul { font-size: calc(.92em * var(--fit)); display: grid; gap: 0; }
+.bro-deps li { display: flex; align-items: center; gap: .45em; padding: .22em 0; white-space: nowrap; border-bottom: 1px solid rgba(231,207,154,.12); }
+.bro-deps li svg { width: .95em; height: .95em; color: var(--color-gold2); transform: rotate(45deg); }
+.bro-deps li.bro-more { grid-column: 1 / -1; justify-content: center; border: 0; color: var(--color-gold2); font-weight: 700; }
+.bro-deps li[hidden] { display: none; }
+.bro-deps li em { font-style: normal; font-size: .7em; white-space: nowrap; font-weight: 700; color: var(--color-gold2); }
+.bro-incl { background: var(--color-sand); border-radius: .7em; padding: .65em .7em .7em; flex: none; }
+.bro-incl ul { display: flex; flex-wrap: wrap; justify-content: center; gap: .5em 0; }
+.bro-incl li { width: 33.33%; display: grid; justify-items: center; gap: .25em; text-align: center; font-size: .88em; font-weight: 700; letter-spacing: .02em; color: var(--color-navy); line-height: 1.15; }
+.bro-ic { display: grid; place-items: center; width: 2.4em; height: 2.4em; border-radius: 50%; background: var(--color-navy); box-shadow: 0 0 0 .2em var(--color-gold2) inset; }
+.bro[data-incl-compact="1"] .bro-incl li { width: 25%; font-size: .7em; }
+.bro[data-incl-compact="1"] .bro-incl .bro-tag { display: none; }
+.bro-ic svg { width: 1.25em; height: 1.25em; color: var(--color-gold2); }
+
+.bro-tag { display: flex; align-items: center; gap: .8em; font-size: .62em; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: var(--color-navy); margin-bottom: .7em !important; }
+.bro-tag::after { content: ""; flex: 1; height: 1px; background: var(--color-gold); opacity: .55; }
+.bro-incl .bro-tag { margin-bottom: .9em !important; }
+.bro-list { font-size: calc(.92em * var(--fit)); color: var(--color-ink); }
+.bro-list li { display: flex; gap: .55em; padding: .16em 0; line-height: 1.25; }
+.bro-list li::before { content: ""; flex: none; width: .5em; height: .5em; margin-top: .4em; background: var(--color-gold); transform: rotate(45deg); }
+.bro-high li span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.bro-days b { color: var(--color-navy); font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
+/* Day lines: one line each (ellipsis) — the full text is in the itinerary PDF. */
+.bro-days li > span { display: block; min-width: 0; white-space: nowrap; overflow: hidden; }
+.bro-days li[data-short="1"] .t { display: none; }
+.bro-days[data-level="0"] li > span { white-space: normal; } /* single days wrap rather than lose words */
+.bro-days[hidden], .bro-list li[hidden], .bro-daynote[hidden] { display: none; }
+.bro-daynote { margin-top: .35em !important; font-size: calc(.8em * var(--fit)); font-style: italic; color: var(--color-muted); }
+
+/* 6. Departure cities */
+.bro-cities { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .25em 1em; padding: .45em 1.4em; overflow: hidden;
+  background: linear-gradient(90deg, var(--color-gold), var(--color-gold2), var(--color-gold)); color: var(--color-night);
+  font-size: .76em; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+.bro-cities span { display: inline-flex; align-items: center; gap: .4em; }
+.bro-cities svg { width: 1em; height: 1em; transform: rotate(45deg); }
+
+/* 7. Footer */
+.bro-foot { flex: none; position: relative; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 1em; align-items: center;
+  padding: .6em 1.4em .55em; background: var(--color-night); color: var(--color-ivory); }
+.bro-foot-main { display: flex; align-items: center; justify-content: center; gap: 1.6em; font-size: .95em; font-weight: 700; min-width: 0; }
+.bro-foot-main p { display: flex; align-items: center; gap: .45em; white-space: nowrap; }
+.bro-foot-main svg { width: 1.05em; height: 1.05em; color: var(--color-gold2); }
+.bro-valid { grid-column: 1; text-align: center; font-size: .5em; color: var(--color-soft); margin-top: .35em !important; }
+.bro-qr { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: center; gap: .45em; }
+.bro-qr img { width: 2.9em; height: 2.9em; border-radius: .2em; }
+.bro-qr span { font-size: .4em; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--color-gold2); line-height: 1.3; }
+.bro--story .bro-foot { padding-bottom: 1.3em; }
+.bro--story .bro-qr img { width: 3.6em; height: 3.6em; }
+
+/* A4 PDF: exactly one sheet, edge to edge. A named page so it doesn't inherit the itinerary's 14 mm margins. */
+@page brochure { size: A4; margin: 0; }
+@media print {
+  /* Ctrl+P on the post or story size: scale the whole canvas onto one A4 sheet (210 × 297 mm ≈ 794 × 1123 px). */
+  .bro--post { zoom: .735; margin: 0 auto; }
+  .bro--story { zoom: .583; margin: 0 auto; }
+  html:has(.bro-page), body:has(.bro-page) { background: var(--color-night) !important; margin: 0 !important; }
+  .bro-toolbar { display: none !important; }
+  .bro-page { min-height: 0; background: none; }
+  .bro-stage { display: block; padding: 0; }
+  .bro-frame { width: auto !important; height: auto !important; box-shadow: none; overflow: visible; }
+  .bro-scaler { transform: none; }
+  .bro { page: brochure; break-inside: avoid; }
+  .bro--a4 { width: 210mm !important; height: 296.5mm !important; }
+}
+
+/* Uploaded brochure image (brochure_mode = "uploaded") */
+.bro-upload { display: block; max-width: min(100%, 1080px); max-height: calc(100svh - 120px); width: auto; height: auto; box-shadow: 0 10px 40px rgb(0 0 0 / .45); }
+@media print { .bro-upload { max-height: none; max-width: 100%; box-shadow: none; } }
+@media print { .bro-preview-ribbon { display: none !important; } }

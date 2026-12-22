@@ -1,13 +1,26 @@
 export const PUBLIC_API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
-export async function postJSON<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(`${PUBLIC_API}${path}`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-  });
+/** Error from the API, with the HTTP status (0 = network failure). */
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) { super(message); this.name = "ApiError"; }
+}
+
+type PostInit = { headers?: Record<string, string>; signal?: AbortSignal };
+
+export async function postJSON<T>(path: string, body: unknown, init: PostInit = {}): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${PUBLIC_API}${path}`, {
+      method: "POST", headers: { "Content-Type": "application/json", ...init.headers }, body: JSON.stringify(body), signal: init.signal,
+    });
+  } catch (e) {
+    if ((e as Error).name === "AbortError") throw e;
+    throw new ApiError("We couldn't reach our server. Please check your connection and try again.", 0);
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const d = (data as any)?.detail;
-    throw new Error(Array.isArray(d) ? d.map((x: any) => x.msg).join(", ") : d || "Something went wrong");
+    throw new ApiError(Array.isArray(d) ? d.map((x: any) => x.msg).join(", ") : d || "Something went wrong", res.status);
   }
   return data as T;
 }

@@ -16,6 +16,9 @@ export default function Footer({ site }: { site: SiteData | null }) {
           <div>
             <b className={head}>Explore</b>
             <Link className={link} href="/destinations">Destinations</Link>
+            <Link className={link} href="/fixed-departures">Group tours</Link>
+            <Link className={link} href="/offers">Special offers</Link>
+            <Link className={link} href="/reviews">Reviews</Link>
             <Link className={link} href="/char-dham-2027">Char Dham 2027</Link>
             <Link className={link} href="/plan-my-trip">Plan my trip</Link>
             <Link className={link} href="/about">About Apexora</Link>
